@@ -5,9 +5,12 @@ import {
   CalendarCheck,
   CalendarClock,
   ChevronRight,
+  ClipboardCheck,
   Flag,
   ImageOff,
   ListCheck,
+  PackageCheck,
+  Truck,
   XCircle,
   type LucideIcon,
 } from 'lucide-react-native'
@@ -58,6 +61,41 @@ export function HomeScreen() {
         { label: 'Amanhã', count: data.tasks.dueTomorrow, href: '/tasks?due=TOMORROW', icon: CalendarClock, color: theme.primary },
       ]
     : []
+  const operationCards: SummaryCard[] = [
+    ...(data?.packages
+      ? [
+          {
+            label: 'Encomendas aguardando',
+            count: data.packages.awaitingPickup,
+            href: '/packages' as Href,
+            icon: PackageCheck,
+            color: data.packages.awaitingPickup > 0 ? theme.warning : theme.primary,
+          },
+        ]
+      : []),
+    ...(data?.movings
+      ? [
+          {
+            label: data.movings.today > 0 ? 'Mudanças hoje' : 'Mudanças (7 dias)',
+            count: data.movings.today > 0 ? data.movings.today : data.movings.upcomingWeek,
+            href: '/movings' as Href,
+            icon: Truck,
+            color: theme.primary,
+          },
+        ]
+      : []),
+    ...(data?.inventory
+      ? [
+          {
+            label: 'Checklists abertos',
+            count: data.inventory.inProgress,
+            href: '/inventory' as Href,
+            icon: ClipboardCheck,
+            color: data.inventory.inProgress > 0 ? theme.warning : theme.primary,
+          },
+        ]
+      : []),
+  ]
 
   return (
     <Screen edges={['left', 'right']}>
@@ -86,13 +124,14 @@ export function HomeScreen() {
         ) : null}
         {data ? (
           <View style={styles.sections}>
+            {operationCards.length ? (
+              <Section title="Operação do dia">
+                <SummaryGrid cards={operationCards} group="Operação" />
+              </Section>
+            ) : null}
             {occurrenceCards.length ? (
               <Section title="Ocorrências">
-                <View style={styles.grid}>
-                  {occurrenceCards.map((card) => (
-                    <SummaryTile key={card.label} card={card} group="Ocorrências" wide />
-                  ))}
-                </View>
+                <SummaryGrid cards={occurrenceCards} group="Ocorrências" />
               </Section>
             ) : null}
             {taskCards.length ? (
@@ -139,7 +178,12 @@ export function HomeScreen() {
                 )}
               </Section>
             ) : null}
-            {!data.occurrences && !data.tasks && !data.recentRealizations ? (
+            {!data.occurrences &&
+            !data.tasks &&
+            !data.recentRealizations &&
+            !data.movings &&
+            !data.packages &&
+            !data.inventory ? (
               <StateView empty="Nada disponível para o seu acesso neste condomínio." />
             ) : null}
           </View>
@@ -175,7 +219,26 @@ function Section({
   )
 }
 
-function SummaryTile({ card, group, wide = false }: { card: SummaryCard; group: string; wide?: boolean }) {
+function SummaryGrid({ cards, group }: { cards: SummaryCard[]; group: string }) {
+  const rows: SummaryCard[][] = []
+  for (let index = 0; index < cards.length; index += 2) {
+    rows.push(cards.slice(index, index + 2))
+  }
+
+  return (
+    <View style={styles.gridRows}>
+      {rows.map((row, rowIndex) => (
+        <View key={rowIndex} style={styles.gridRow}>
+          {row.map((card) => (
+            <SummaryTile key={card.label} card={card} group={group} />
+          ))}
+        </View>
+      ))}
+    </View>
+  )
+}
+
+function SummaryTile({ card, group }: { card: SummaryCard; group: string }) {
   const router = useRouter()
   const Glyph = card.icon
 
@@ -184,7 +247,7 @@ function SummaryTile({ card, group, wide = false }: { card: SummaryCard; group: 
       accessibilityLabel={`${group} ${card.label}, ${card.count}`}
       accessibilityRole="button"
       onPress={() => router.navigate(card.href)}
-      style={wide ? styles.wide : styles.tile}>
+      style={styles.tile}>
       <Card style={styles.summary}>
         <View style={styles.summaryTop}>
           <View style={styles.summaryMetric}>
@@ -237,18 +300,24 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: Spacing.two,
   },
-  taskRow: {
+  gridRows: {
+    gap: Spacing.two,
+  },
+  gridRow: {
+    alignItems: 'stretch',
     flexDirection: 'row',
     gap: Spacing.two,
   },
-  wide: {
-    flexBasis: '47%',
-    flexGrow: 1,
+  taskRow: {
+    alignItems: 'stretch',
+    flexDirection: 'row',
+    gap: Spacing.two,
   },
   tile: {
     flex: 1,
   },
   summary: {
+    flexGrow: 1,
     gap: Spacing.one,
     padding: 12,
   },

@@ -44,8 +44,8 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "O SíndicoPro usa a câmera para fotos das tarefas.",
-          "photosPermission": "O SíndicoPro acessa suas fotos para anexar às tarefas."
+          "cameraPermission": "O SíndicoPro usa a câmera para fotografar tarefas, ocorrências, realizações, vistorias e encomendas.",
+          "photosPermission": "O SíndicoPro acessa suas fotos para anexar a tarefas, ocorrências, realizações, vistorias e encomendas."
         }
       ]
     ],

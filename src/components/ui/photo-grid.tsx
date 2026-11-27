@@ -9,6 +9,7 @@ import { useTheme } from '@/hooks/use-theme'
 export type PhotoTile = {
   key: string
   uri: string
+  headers?: Record<string, string>
   progress?: number
   failed?: boolean
   onPress?: () => void
@@ -28,7 +29,11 @@ export function PhotoGrid({ photos }: PhotoGridProps) {
       {photos.map((photo) => (
         <View key={photo.key} style={styles.tile}>
           <Pressable accessibilityLabel="Abrir foto" accessibilityRole="button" onPress={photo.onPress} style={styles.imageButton}>
-            <Image contentFit="cover" source={{ uri: photo.uri }} style={styles.image} />
+            <Image
+              contentFit="cover"
+              source={photo.headers ? { uri: photo.uri, headers: photo.headers } : { uri: photo.uri }}
+              style={styles.image}
+            />
             {photo.progress != null && photo.progress < 1 ? (
               <View style={styles.progress}>
                 <ThemedText type="smallBold" style={{ color: theme.onPrimary }}>

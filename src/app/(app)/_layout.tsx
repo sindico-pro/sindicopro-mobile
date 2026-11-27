@@ -37,6 +37,15 @@ export default function AppLayout() {
         <Stack.Screen name="occurrences/[id]" options={{ title: 'Ocorrência' }} />
         <Stack.Screen name="tasks/new" options={{ title: 'Criar tarefa' }} />
         <Stack.Screen name="tasks/[id]" options={{ title: 'Tarefa' }} />
+        <Stack.Screen name="packages/index" options={{ title: 'Encomendas' }} />
+        <Stack.Screen name="packages/new" options={{ title: 'Nova encomenda' }} />
+        <Stack.Screen name="packages/[id]" options={{ title: 'Encomenda' }} />
+        <Stack.Screen name="movings/index" options={{ title: 'Mudanças' }} />
+        <Stack.Screen name="movings/[id]" options={{ title: 'Mudança' }} />
+        <Stack.Screen name="inventory/index" options={{ title: 'Checklists' }} />
+        <Stack.Screen name="inventory/places/[placeId]/index" options={{ title: 'Vistorias' }} />
+        <Stack.Screen name="inventory/places/[placeId]/new" options={{ title: 'Nova vistoria' }} />
+        <Stack.Screen name="inventory/inspections/[id]" options={{ title: 'Vistoria' }} />
       </Stack>
     </CondoProvider>
   )

@@ -176,6 +176,7 @@ type CondoStorageFolderViewModel {
   parent_path: String!
   full_path: String!
   condo_id: String!
+  is_public: Boolean!
 }
 
 type CondoAttachmentViewModel {
@@ -186,6 +187,7 @@ type CondoAttachmentViewModel {
   folder_path: String
   s3_key: String
   condo_id: String!
+  is_public: Boolean!
 }
 
 """Tipo do anexo do condomínio"""
@@ -391,10 +393,26 @@ type MobileRealizationItem {
   coverImageUrl: String
 }
 
+type MobileMovingSummary {
+  today: Int!
+  upcomingWeek: Int!
+}
+
+type MobilePackageSummary {
+  awaitingPickup: Int!
+}
+
+type MobileInventorySummary {
+  inProgress: Int!
+}
+
 type MobileHome {
   occurrences: MobileOccurrenceSummary
   tasks: MobileTaskSummary
   recentRealizations: [MobileRealizationItem!]
+  movings: MobileMovingSummary
+  packages: MobilePackageSummary
+  inventory: MobileInventorySummary
 }
 
 type MobileOccurrenceItem {
@@ -511,6 +529,10 @@ type MobileOccurrenceDetail {
   canClose: Boolean!
 }
 
+type MobileWriteAccess {
+  canCreate: Boolean!
+}
+
 type MobileRealizationDetail {
   id: ID!
   title: String!
@@ -521,7 +543,316 @@ type MobileRealizationDetail {
   canCreate: Boolean!
 }
 
-type MobileWriteAccess {
+type MobileMovingCounts {
+  today: Int!
+  scheduled: Int!
+  completed: Int!
+  cancelled: Int!
+}
+
+type MobileMovingBlackoutItem {
+  id: ID!
+  reason: String!
+  note: String
+  startsAt: DateTime!
+  endsAt: DateTime!
+}
+
+type MobileMovingListItem {
+  id: ID!
+  condoId: String!
+  blockId: String
+  unityId: String
+  blockName: String
+  unityName: String
+  personName: String!
+  personPhone: String!
+  movingType: MobileMovingType!
+  status: MobileMovingStatus!
+  scheduledAt: DateTime!
+  endsAt: DateTime!
+  durationMinutes: Int!
+  hasNotes: Boolean!
+}
+
+enum MobileMovingType {
+  IN
+  OUT
+}
+
+enum MobileMovingStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+}
+
+type MobileMovingsPage {
+  items: [MobileMovingListItem!]!
+  counts: MobileMovingCounts!
+  upcomingBlackouts: [MobileMovingBlackoutItem!]!
+  canUpdate: Boolean!
+}
+
+type MobileMovingDetail {
+  id: ID!
+  condoId: String!
+  blockId: String
+  unityId: String
+  blockName: String
+  unityName: String
+  personName: String!
+  personEmail: String!
+  personPhone: String!
+  whoAreYou: String!
+  movingType: MobileMovingType!
+  status: MobileMovingStatus!
+  scheduledAt: DateTime!
+  endsAt: DateTime!
+  durationMinutes: Int!
+  notes: String
+  createdAt: DateTime!
+  canUpdate: Boolean!
+}
+
+type MobileCondoUnityOption {
+  id: ID!
+  name: String!
+}
+
+type MobileCondoBlockOption {
+  id: ID!
+  name: String!
+  unities: [MobileCondoUnityOption!]!
+}
+
+type MobileCondoResidentOption {
+  id: ID!
+  name: String!
+  email: String!
+  blockId: String!
+  unityId: String!
+  blockName: String!
+  unityName: String!
+}
+
+type MobileInventoryPlaceItem {
+  id: ID!
+  name: String!
+  placeTypeName: String
+  deviceCount: Int!
+  inProgressCount: Int!
+  lastCompletedAt: DateTime
+}
+
+type MobileInventoryInspectionSummary {
+  id: ID!
+  placeId: String!
+  placeName: String!
+  type: InventoryInspectionType!
+  status: InventoryInspectionStatus!
+  residentName: String
+  recipientName: String
+  startedAt: DateTime!
+  completedAt: DateTime
+  totalItems: Int!
+  reviewedItems: Int!
+  nonconformingItems: Int!
+  isLegacy: Boolean!
+}
+
+enum InventoryInspectionType {
+  HANDOVER
+  RETURN
+  ROUTINE
+}
+
+enum InventoryInspectionStatus {
+  DRAFT
+  IN_PROGRESS
+  AWAITING_SIGNATURE
+  COMPLETED
+  CANCELED
+}
+
+type MobileInventoryOverview {
+  places: [MobileInventoryPlaceItem!]!
+  activeInspections: [MobileInventoryInspectionSummary!]!
+  canCreate: Boolean!
+  canUpdate: Boolean!
+}
+
+type MobilePlaceInspections {
+  placeId: ID!
+  placeName: String!
+  deviceCount: Int!
+  inspections: [MobileInventoryInspectionSummary!]!
+  canCreate: Boolean!
+  canUpdate: Boolean!
+}
+
+type MobileInventoryFormOptions {
+  blocks: [MobileCondoBlockOption!]!
+  residents: [MobileCondoResidentOption!]!
+  canCreate: Boolean!
+}
+
+type MobileInventoryEvidenceItem {
+  id: ID!
+  contentType: String!
+  sizeBytes: Int!
+  createdAt: DateTime!
+}
+
+type MobileInventoryInspectionItem {
+  id: ID!
+  deviceId: String
+  position: Int!
+  name: String!
+  expectedQuantity: Int!
+  observedQuantity: Int
+  affectedQuantity: Int
+  result: InventoryInspectionResult!
+  issueType: InventoryIssueType
+  observation: String
+  evidence: [MobileInventoryEvidenceItem!]!
+}
+
+enum InventoryInspectionResult {
+  PENDING
+  CONFORMING
+  NONCONFORMING
+}
+
+enum InventoryIssueType {
+  MISSING
+  DAMAGED
+  DIRTY
+  OTHER
+}
+
+type MobileInventorySignature {
+  id: ID!
+  signerName: String!
+  statementVersion: String!
+  signedAt: DateTime!
+}
+
+type MobileInventoryInspectionDetail {
+  id: ID!
+  placeId: String!
+  condoId: String!
+  placeName: String!
+  type: InventoryInspectionType!
+  status: InventoryInspectionStatus!
+  signoffStatus: InventorySignoffStatus!
+  residentId: String
+  residentName: String
+  blockId: String
+  blockName: String
+  unityId: String
+  unityName: String
+  recipientName: String
+  recipientEmail: String
+  sendReceipt: Boolean!
+  performedByName: String
+  version: Int!
+  startedAt: DateTime!
+  completedAt: DateTime
+  items: [MobileInventoryInspectionItem!]!
+  signature: MobileInventorySignature
+  canUpdate: Boolean!
+}
+
+enum InventorySignoffStatus {
+  PENDING
+  SIGNED
+  REFUSED
+  WAIVED
+}
+
+type MobilePackageCounts {
+  awaitingPickup: Int!
+  pickedUp: Int!
+  canceled: Int!
+}
+
+type MobilePackageListItem {
+  id: ID!
+  condoId: String!
+  code: String!
+  status: MobilePackageStatus!
+  blockName: String
+  unityName: String
+  recipientName: String!
+  registeredAt: DateTime!
+  waitingMinutes: Int!
+  coverPhotoUrl: String
+  photoCount: Int!
+  emailStatus: MobilePackageEmailStatus!
+}
+
+enum MobilePackageStatus {
+  AWAITING_PICKUP
+  PICKED_UP
+  CANCELED
+}
+
+enum MobilePackageEmailStatus {
+  SENT
+  FAILED
+  PENDING
+}
+
+type MobilePackagesPage {
+  items: [MobilePackageListItem!]!
+  counts: MobilePackageCounts!
+  canCreate: Boolean!
+  canUpdate: Boolean!
+}
+
+type MobilePackagePhotoItem {
+  id: ID!
+  url: String!
+  position: Int!
+  createdAt: DateTime!
+}
+
+type MobilePackageEventItem {
+  id: ID!
+  type: String!
+  recipientEmail: String
+  occurredAt: DateTime!
+}
+
+type MobilePackageDetail {
+  id: ID!
+  condoId: String!
+  blockId: String!
+  unityId: String!
+  blockName: String
+  unityName: String
+  recipientName: String!
+  recipientEmail: String!
+  code: String!
+  status: MobilePackageStatus!
+  registeredAt: DateTime!
+  pickedUpAt: DateTime
+  pickedUpByName: String
+  canceledAt: DateTime
+  cancellationReason: String
+  derivedFromPackageId: String
+  hasNotificationAttempt: Boolean!
+  emailStatus: MobilePackageEmailStatus!
+  waitingMinutes: Int!
+  photos: [MobilePackagePhotoItem!]!
+  events: [MobilePackageEventItem!]!
+  canCreate: Boolean!
+  canUpdate: Boolean!
+}
+
+type MobilePackageFormOptions {
+  blocks: [MobileCondoBlockOption!]!
+  residents: [MobileCondoResidentOption!]!
   canCreate: Boolean!
 }
 
@@ -1204,6 +1535,13 @@ type CondoSupplierViewModel {
   supplier: SupplierViewModel!
 }
 
+type PublicCondoDocumentsViewModel {
+  folders: [CondoStorageFolderViewModel!]!
+  attachments: [CondoAttachmentViewModel!]!
+  collective_agreement: CondoAttachmentViewModel
+  internal_regulations: CondoAttachmentViewModel
+}
+
 type NotificationResponseViewModel {
   id: ID!
   response: String!
@@ -1624,19 +1962,6 @@ type InventoryInspectionItemViewModel {
   evidence: [InventoryEvidenceViewModel!]!
 }
 
-enum InventoryInspectionResult {
-  PENDING
-  CONFORMING
-  NONCONFORMING
-}
-
-enum InventoryIssueType {
-  MISSING
-  DAMAGED
-  DIRTY
-  OTHER
-}
-
 type InventoryInspectionSignatureViewModel {
   id: ID!
   signer_name: String!
@@ -1666,27 +1991,6 @@ type InventoryInspectionViewModel {
   completed_at: DateTime
   items: [InventoryInspectionItemViewModel!]!
   signature: InventoryInspectionSignatureViewModel
-}
-
-enum InventoryInspectionType {
-  HANDOVER
-  RETURN
-  ROUTINE
-}
-
-enum InventoryInspectionStatus {
-  DRAFT
-  IN_PROGRESS
-  AWAITING_SIGNATURE
-  COMPLETED
-  CANCELED
-}
-
-enum InventorySignoffStatus {
-  PENDING
-  SIGNED
-  REFUSED
-  WAIVED
 }
 
 type DuplicatePlaceInventoryResultViewModel {
@@ -1814,6 +2118,7 @@ type Query {
   getCondoSuppliersByManyCondos(condos_id: [String!]!): [CondoSupplierViewModel!]!
   getCondoSuppliersBySupplier(supplier_id: String!): [CondoSupplierViewModel!]!
   getCondoAttachmentsByCondo(condo_id: String!): [CondoAttachmentViewModel!]!
+  getPublicCondoDocuments(condo_id: String!, folder_path: String): PublicCondoDocumentsViewModel!
   fetchCondoAttachmentsByParams(personId: String!, condoId: String!, page: Float!, folderPath: String): PaginatedCondoAttachmentViewModel!
   getNotificationsByCondo(condo_id: String!): [NotificationViewModel!]!
   getNotificationsByManyCondos(condos_id: [String!]!): [NotificationViewModel!]!
@@ -1899,6 +2204,15 @@ type Query {
   mobileRealizationAccess(condoId: String!): MobileWriteAccess!
   mobileRealizations(condoId: String!, limit: Int, offset: Int): [MobileRealizationItem!]!
   mobileRealization(id: String!): MobileRealizationDetail!
+  mobileMovings(condoId: String!, status: MobileMovingStatus, movingType: MobileMovingType, rangeStart: DateTime, rangeEnd: DateTime, search: String, limit: Int, offset: Int): MobileMovingsPage!
+  mobileMoving(id: String!): MobileMovingDetail!
+  mobileInventoryPlaces(condoId: String!): MobileInventoryOverview!
+  mobilePlaceInspections(placeId: String!, limit: Int, offset: Int): MobilePlaceInspections!
+  mobileInventoryFormOptions(condoId: String!): MobileInventoryFormOptions!
+  mobileInventoryInspection(id: String!): MobileInventoryInspectionDetail!
+  mobilePackages(condoId: String!, status: MobilePackageStatus, search: String, limit: Int, offset: Int): MobilePackagesPage!
+  mobilePackage(id: String!): MobilePackageDetail!
+  mobilePackageFormOptions(condoId: String!): MobilePackageFormOptions!
   mobileMe: MobileSessionPerson!
 }
 
@@ -2065,6 +2379,8 @@ type Mutation {
   assignUnityToBlock(data: AssignUnityToBlockInput!): UnityViewModel!
   createKanban(condominium_manager_id: String!): KanbanViewModel!
   createNewBoard(title: String!, condominiumManagerId: String!): KanbanViewModel!
+  updateBoard(id: String!, title: String!): KanbanViewModel!
+  deleteBoard(id: String!): Boolean!
   createKanbanColumn(data: CreateKanbanColumnInput!): KanbanColumnViewModel!
   createKanbanColumns(condominium_manager_id: String!): [KanbanColumnViewModel!]!
   updateKanbanColumn(data: UpdateKanbanColumnInput!): KanbanColumnViewModel!
@@ -2109,6 +2425,7 @@ type Mutation {
   updateCondoAttachment(data: UpdateCondoAttachmentInput!): CondoAttachmentViewModel!
   deleteCondoAttachment(condo_attachment_id: String!): Boolean!
   createCondoStorageFolder(data: CreateCondoStorageFolderInput!): CondoStorageFolderViewModel!
+  updateCondoStorageFolder(data: UpdateCondoStorageFolderInput!): CondoStorageFolderViewModel!
   createNotification(data: CreateNotificationInput!): NotificationViewModel!
   createNotificationFromOccurrence(data: CreateNotificationFromOccurrenceInput!): NotificationViewModel!
   submitNotificationForAdminReview(data: SubmitNotificationForAdminReviewInput!): NotificationViewModel!
@@ -2204,6 +2521,14 @@ type Mutation {
   mobileRespondOccurrence(id: String!, content: String!, fileUrls: [String!]): MobileOccurrenceDetail!
   mobileCloseOccurrence(id: String!): MobileOccurrenceDetail!
   mobileCreateRealization(data: MobileCreateRealizationInput!): MobileRealizationDetail!
+  mobileUpdateMovingStatus(id: String!, status: MobileMovingStatus!): MobileMovingDetail!
+  mobileStartInventoryInspection(data: MobileStartInventoryInspectionInput!): MobileInventoryInspectionDetail!
+  mobileUpdateInventoryInspectionItem(data: MobileUpdateInventoryInspectionItemInput!): MobileInventoryInspectionDetail!
+  mobileRequestInventoryInspectionSignoff(id: String!, expectedVersion: Int!): MobileInventoryInspectionDetail!
+  mobileRegisterPackage(data: MobileRegisterPackageInput!): MobilePackageDetail!
+  mobilePickupPackage(id: String!, pickedUpByName: String): MobilePackageDetail!
+  mobileCancelPackage(id: String!, reason: String!): MobilePackageDetail!
+  mobileDerivePackage(data: MobileDerivePackageInput!): MobilePackageDetail!
   createMobileSession(data: CreateAuthInput!): MobileAuth!
   refreshMobileSession(data: RefreshTokenClientSideInput!): MobileTokens!
   revokeMobileSession(refreshToken: String!): Boolean!
@@ -3149,6 +3474,7 @@ input CreateCondoAttachmentInput {
   condo_id: String!
   folder_path: String
   s3_key: String
+  is_public: Boolean = false
 }
 
 input UpdateCondoAttachmentInput {
@@ -3159,12 +3485,20 @@ input UpdateCondoAttachmentInput {
   condo_id: String
   folder_path: String
   s3_key: String
+  is_public: Boolean
 }
 
 input CreateCondoStorageFolderInput {
   name: String!
   condo_id: String!
   parent_path: String = ""
+  is_public: Boolean = false
+}
+
+input UpdateCondoStorageFolderInput {
+  folder_id: String!
+  name: String
+  is_public: Boolean
 }
 
 input CreateNotificationInput {
@@ -3757,4 +4091,43 @@ input MobileCreateRealizationInput {
   heldIn: DateTime!
   photoUrls: [String!]!
   beforePhotoUrls: [String!]
+}
+
+input MobileStartInventoryInspectionInput {
+  placeId: String!
+  type: InventoryInspectionType!
+  residentId: String
+  blockId: String
+  unityId: String
+  recipientName: String
+  recipientEmail: String
+  sendReceipt: Boolean
+}
+
+input MobileUpdateInventoryInspectionItemInput {
+  inspectionId: String!
+  itemId: String!
+  expectedVersion: Int!
+  result: InventoryInspectionResult!
+  issueType: InventoryIssueType
+  observedQuantity: Int
+  affectedQuantity: Int
+  observation: String
+}
+
+input MobileRegisterPackageInput {
+  condoId: String!
+  blockId: String!
+  unityId: String!
+  recipientName: String!
+  recipientEmail: String!
+  photoUrls: [String!]
+}
+
+input MobileDerivePackageInput {
+  originalPackageId: String!
+  blockId: String!
+  unityId: String!
+  recipientName: String!
+  recipientEmail: String!
 }

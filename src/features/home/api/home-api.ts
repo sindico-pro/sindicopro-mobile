@@ -31,6 +31,25 @@ const homeSchema = z.object({
       }),
     )
     .nullable(),
+  movings: z
+    .object({
+      today: count,
+      upcomingWeek: count,
+    })
+    .nullable()
+    .optional(),
+  packages: z
+    .object({
+      awaitingPickup: count,
+    })
+    .nullable()
+    .optional(),
+  inventory: z
+    .object({
+      inProgress: count,
+    })
+    .nullable()
+    .optional(),
 })
 
 export type HomeData = z.infer<typeof homeSchema>

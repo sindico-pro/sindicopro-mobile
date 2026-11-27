@@ -12,7 +12,16 @@ for (const name of ['createMobileSession', 'refreshMobileSession', 'revokeMobile
   if (!schema.getMutationType()?.getFields()[name])
     throw new Error(`Schema sem a operação ${name}; nenhum arquivo foi alterado.`)
 }
-for (const name of ['mobileMe', 'mobileCondos', 'mobileHome', 'mobileOccurrences', 'mobileTasks']) {
+for (const name of [
+  'mobileMe',
+  'mobileCondos',
+  'mobileHome',
+  'mobileOccurrences',
+  'mobileTasks',
+  'mobileMovings',
+  'mobileInventoryPlaces',
+  'mobilePackages',
+]) {
   if (!schema.getQueryType()?.getFields()[name])
     throw new Error(`Schema sem ${name}; nenhum arquivo foi alterado.`)
 }

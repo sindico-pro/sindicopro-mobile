@@ -25,4 +25,18 @@ describe('catálogo do menu', () => {
     expect(filterCatalog(features, 'multa')).toEqual([])
     expect(filterCatalog(features, 'advertencia')).toEqual([])
   })
+
+  it('expõe mudanças, encomendas e checklists quando liberados no condomínio', () => {
+    const allowed = ['moving', 'package', 'inventory']
+    const items = filterCatalog(allowed, '').flatMap((section) => section.items)
+    expect(items.map((item) => item.route)).toEqual(
+      expect.arrayContaining(['/movings', '/packages', '/inventory']),
+    )
+    expect(filterCatalog(allowed, 'vistoria').flatMap((s) => s.items.map((i) => i.id))).toEqual([
+      'inventory',
+    ])
+    expect(filterCatalog(allowed, 'portaria').flatMap((s) => s.items.map((i) => i.id))).toEqual([
+      'packages',
+    ])
+  })
 })

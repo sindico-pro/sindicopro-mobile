@@ -10,7 +10,7 @@ type ButtonProps = Omit<PressableProps, 'style'> & {
   label: string
   icon?: LucideIcon
   loading?: boolean
-  variant?: 'primary' | 'tonal' | 'ghost'
+  variant?: 'primary' | 'tonal' | 'ghost' | 'danger'
   style?: StyleProp<ViewStyle>
 }
 
@@ -27,8 +27,21 @@ export function Button({
   const theme = useTheme()
   const isDisabled = disabled || loading
   const backgroundColor =
-    variant === 'primary' ? theme.primary : variant === 'tonal' ? theme.primaryMuted : 'transparent'
-  const textColor = variant === 'primary' ? theme.onPrimary : variant === 'tonal' ? theme.primaryText : theme.primary
+    variant === 'primary'
+      ? theme.primary
+      : variant === 'danger'
+        ? theme.danger
+        : variant === 'tonal'
+          ? theme.primaryMuted
+          : 'transparent'
+  const textColor =
+    variant === 'primary'
+      ? theme.onPrimary
+      : variant === 'danger'
+        ? '#FFFFFF'
+        : variant === 'tonal'
+          ? theme.primaryText
+          : theme.primary
 
   return (
     <Pressable

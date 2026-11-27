@@ -3,6 +3,7 @@ import {
   BookMarked,
   Building2,
   ChartPie,
+  ClipboardCheck,
   Container,
   ExternalLink,
   FileText,
@@ -48,6 +49,7 @@ export const menuIcons = {
   FileText,
   ExternalLink,
   Building2,
+  ClipboardCheck,
   LogOut,
 } satisfies Record<string, LucideIcon>
 

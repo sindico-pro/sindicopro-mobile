@@ -9,7 +9,8 @@
         "EXPO_PUBLIC_GRAPHQL_URL": "https://prod.sindicopro.adm.br/graphql",
         "EXPO_PUBLIC_WEB_URL": "https://www.sindicopro.adm.br",
         "EXPO_PUBLIC_KANBAN_CARD_BUCKET_NAME": "kanban-card-files",
-        "EXPO_PUBLIC_REALIZATIONS_BUCKET_NAME": "realizations-cover-images"
+        "EXPO_PUBLIC_REALIZATIONS_BUCKET_NAME": "realizations-cover-images",
+        "EXPO_PUBLIC_NOTIFICATIONS_BUCKET_NAME": "condo-notifications-files"
       }
     },
     "apk": {

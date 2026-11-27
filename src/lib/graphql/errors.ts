@@ -5,6 +5,7 @@ export type AppErrorType =
   | 'timeout'
   | 'unauthenticated'
   | 'forbidden'
+  | 'conflict'
   | 'bad_request'
   | 'server'
   | 'invalid_response'
@@ -33,6 +34,15 @@ const errorSchema = z
   })
   .passthrough()
 export type GraphqlErrorBody = z.infer<typeof errorSchema>
+function safeUserMessage(message: string | undefined, fallback: string) {
+  const clean = message?.trim()
+  if (!clean || clean.length > 220) return fallback
+  if (/(prisma|sql|select\s|insert\s|stack|exception|cannot\s|typeerror|undefined)/i.test(clean)) {
+    return fallback
+  }
+  return clean
+}
+
 export function appErrorFromGraphqlErrors(errors: GraphqlErrorBody[]): AppError {
   if (
     errors.some(
@@ -47,10 +57,28 @@ export function appErrorFromGraphqlErrors(errors: GraphqlErrorBody[]): AppError 
   }
   if (errors.some((error) => error.extensions?.code === 'FORBIDDEN'))
     return new AppError('forbidden', 'Você não tem acesso a este recurso.')
-  if (
-    errors.some((error) => ['BAD_REQUEST', 'BAD_USER_INPUT'].includes(error.extensions?.code ?? ''))
+  const conflictError = errors.find(
+    (error) =>
+      error.extensions?.code === 'CONFLICT' ||
+      (error.extensions?.originalError as { statusCode?: number } | undefined)?.statusCode === 409,
   )
-    return new AppError('bad_request', 'Confira os dados informados.')
+  if (conflictError) {
+    return new AppError(
+      'conflict',
+      safeUserMessage(
+        conflictError.message,
+        'Este registro foi alterado em outro dispositivo. Atualize para continuar.',
+      ),
+    )
+  }
+  const badRequestError = errors.find(
+    (error) =>
+      ['BAD_REQUEST', 'BAD_USER_INPUT'].includes(error.extensions?.code ?? '') ||
+      (error.extensions?.originalError as { statusCode?: number } | undefined)?.statusCode === 400,
+  )
+  if (badRequestError) {
+    return new AppError('bad_request', safeUserMessage(badRequestError.message, 'Confira os dados informados.'))
+  }
   return new AppError('server', 'Não foi possível concluir a solicitação. Tente novamente.')
 }
 export function errorMessage(error: unknown) {

@@ -87,6 +87,8 @@ async function requestGraphql<TData, TVariables>(
     if (response.status === 401) throw new AppError('unauthenticated', 'Entre novamente.')
     if (response.status === 403)
       throw new AppError('forbidden', 'Você não tem acesso a este recurso.')
+    if (response.status === 409)
+      throw new AppError('conflict', 'Este registro foi alterado em outro dispositivo. Atualize para continuar.')
     if (!response.ok)
       throw new AppError('server', 'Não foi possível falar com o servidor.', {
         statusCode: response.status,

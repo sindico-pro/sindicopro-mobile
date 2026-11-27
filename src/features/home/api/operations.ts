@@ -20,6 +20,16 @@ export const MobileHomeDocument = graphql(`
         heldIn
         coverImageUrl
       }
+      movings {
+        today
+        upcomingWeek
+      }
+      packages {
+        awaitingPickup
+      }
+      inventory {
+        inProgress
+      }
     }
   }
 `)
