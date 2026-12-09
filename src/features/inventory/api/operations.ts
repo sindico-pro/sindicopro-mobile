@@ -5,6 +5,7 @@ export const MobileInventoryPlacesDocument = graphql(`
     mobileInventoryPlaces(condoId: $condoId) {
       canCreate
       canUpdate
+      consumablePlacesCount
       places {
         id
         name

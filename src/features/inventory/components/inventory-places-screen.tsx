@@ -1,5 +1,13 @@
 import { useRouter } from 'expo-router'
-import { ChevronRight, ClipboardCheck, Clock3, MapPin, Search, X } from 'lucide-react-native'
+import {
+  ChevronRight,
+  ClipboardCheck,
+  Clock3,
+  MapPin,
+  Package,
+  Search,
+  X,
+} from 'lucide-react-native'
 import { useMemo, useState } from 'react'
 import { Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 
@@ -97,7 +105,7 @@ export function InventoryPlacesScreen() {
 
           <View style={styles.section}>
             <ThemedText themeColor="textSecondary" type="smallBold">
-              Localizações do condomínio
+              Espaços de Patrimônio para vistoria
             </ThemedText>
             {(overview.data.places.length > 5 || search) ? (
               <View style={styles.searchWrap}>
@@ -128,7 +136,7 @@ export function InventoryPlacesScreen() {
                 empty={
                   search.trim()
                     ? 'Nenhuma localização encontrada.'
-                    : 'Este condomínio ainda não tem localizações cadastradas no inventário. Cadastre no site para iniciar checklists.'
+                    : 'Este condomínio ainda não tem espaços de Patrimônio cadastrados no inventário. Cadastre no painel web para iniciar checklists.'
                 }
                 emptyIcon={<ClipboardCheck color={theme.textSecondary} size={40} />}
               />
@@ -147,6 +155,24 @@ export function InventoryPlacesScreen() {
               ))
             )}
           </View>
+
+          {(overview.data.consumablePlacesCount ?? 0) > 0 ? (
+            <Card style={styles.infoCard}>
+              <View style={styles.cardRow}>
+                <Package color={theme.textSecondary} size={20} />
+                <View style={styles.cardBody}>
+                  <ThemedText type="smallBold">Uso e Consumo no painel web</ThemedText>
+                  <ThemedText themeColor="textSecondary" type="small">
+                    Este condomínio possui {overview.data.consumablePlacesCount ?? 0}{' '}
+                    {(overview.data.consumablePlacesCount ?? 0) === 1
+                      ? 'local de Uso e Consumo'
+                      : 'locais de Uso e Consumo'}
+                    . O controle de estoque e pedidos de baixa é gerenciado pelo painel web.
+                  </ThemedText>
+                </View>
+              </View>
+            </Card>
+          ) : null}
         </ScrollView>
       ) : null}
     </Screen>
@@ -261,6 +287,10 @@ const styles = StyleSheet.create({
   },
   card: {
     padding: Spacing.three,
+  },
+  infoCard: {
+    padding: Spacing.three,
+    borderStyle: 'dashed',
   },
   cardRow: {
     alignItems: 'center',

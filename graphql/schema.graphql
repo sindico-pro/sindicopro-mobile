@@ -159,6 +159,12 @@ type PlaceTypeViewModel {
   id: ID!
   name: String!
   slug: String!
+  kind: PlaceKind!
+}
+
+enum PlaceKind {
+  PATRIMONY
+  CONSUMABLE
 }
 
 type PlaceViewModel {
@@ -677,6 +683,7 @@ enum InventoryInspectionStatus {
 type MobileInventoryOverview {
   places: [MobileInventoryPlaceItem!]!
   activeInspections: [MobileInventoryInspectionSummary!]!
+  consumablePlacesCount: Int!
   canCreate: Boolean!
   canUpdate: Boolean!
 }
@@ -1162,6 +1169,358 @@ type PackageViewModel {
   updated_at: DateTime!
 }
 
+type PriorityItemType {
+  id: String!
+  name: String!
+  description: String
+  estimated_cost_cents: Int
+  suggestion_id: String
+}
+
+type PrioritySurveyResultType {
+  item: String!
+  count: Float!
+}
+
+type BlockDataPrioritySurveyRespondedType {
+  id: String!
+  name: String!
+}
+
+type UnityDataPrioritySurveyRespondedType {
+  id: String!
+  name: String!
+}
+
+type PeopleDataPrioritySurveyRespondedType {
+  name: String
+  email: String
+  block: BlockDataPrioritySurveyRespondedType
+  unity: UnityDataPrioritySurveyRespondedType
+  priority_items: [PriorityItemType!]
+}
+
+type PrioritySurveyViewModel {
+  id: ID!
+  name: String!
+  status: String!
+  people_data_responded: [PeopleDataPrioritySurveyRespondedType!]
+  link: String
+  description: String
+  condo_id: String!
+  priority_items: [PriorityItemType!]!
+  condominium_manager_id: String!
+  condo: CondoViewModel!
+  results: [PrioritySurveyResultType!]
+  created_at: DateTime!
+  updated_at: DateTime!
+  excluded_at: DateTime
+  excluded_by: PersonViewModel
+  closing_date: DateTime!
+}
+
+type SuggestionBudgetViewModel {
+  id: ID!
+  suggestion_id: String!
+  supplier_id: String
+  supplier_name: String!
+  title: String!
+  description: String
+  price_cents: Int!
+  quoted_at: DateTime!
+  valid_until: DateTime
+  is_selected: Boolean!
+  file_urls: [String!]!
+  created_by_person_id: String
+  created_by_name: String
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type SuggestionEventViewModel {
+  id: ID!
+  suggestion_id: String!
+  type: SuggestionEventTypeEnum!
+  title: String!
+  description: String
+  metadata: String
+  actor_person_id: String
+  actor_name: String
+  created_at: DateTime!
+}
+
+enum SuggestionEventTypeEnum {
+  CREATED
+  STATUS_CHANGED
+  NOTE_ADDED
+  BUDGET_ADDED
+  BUDGET_UPDATED
+  BUDGET_SELECTED
+  BUDGET_REMOVED
+  OCCURRENCE_LINKED
+  OCCURRENCE_UNLINKED
+  PRIORITY_SURVEY_CREATED
+  PRIORITY_SURVEY_CLOSED
+  REALIZATION_LINKED
+}
+
+type SuggestionOccurrenceLinkViewModel {
+  id: ID!
+  suggestion_id: String!
+  occurrence_id: String!
+  occurrence_title: String!
+  occurrence_status: String!
+  person_name: String!
+  occurrence_at: DateTime
+  created_at: DateTime!
+}
+
+type SuggestionPrioritySurveyLinkViewModel {
+  id: ID!
+  suggestion_id: String!
+  priority_survey_id: String!
+  priority_item_id: String!
+  item_label: String!
+  survey_name: String!
+  survey_status: String!
+  survey_link: String
+  closing_date: DateTime!
+  total_votes: Int!
+  score: Int!
+  rank: Int
+  total_items: Int!
+  created_at: DateTime!
+}
+
+type SuggestionViewModel {
+  id: ID!
+  condo_id: String!
+  condo_name: String!
+  created_by_person_id: String!
+  created_by_name: String
+  title: String!
+  description: String!
+  category: SuggestionCategoryEnum!
+  source: SuggestionSourceEnum!
+  status: SuggestionStatusEnum!
+  requester_name: String
+  requester_email: String
+  requester_phone: String
+  block_id: String
+  unity_id: String
+  decision_reason: String
+  estimated_cost_cents: Int
+  effective_cost_cents: Int
+  file_urls: [String!]!
+  realization_id: String
+  occurrences_count: Int!
+  budgets_count: Int!
+  budgets: [SuggestionBudgetViewModel!]!
+  events: [SuggestionEventViewModel!]!
+  occurrences: [SuggestionOccurrenceLinkViewModel!]!
+  priority_surveys: [SuggestionPrioritySurveyLinkViewModel!]!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+enum SuggestionCategoryEnum {
+  INFRASTRUCTURE
+  LEISURE
+  SECURITY
+  MAINTENANCE
+  AESTHETICS
+  SUSTAINABILITY
+  GOVERNANCE
+  OTHER
+}
+
+enum SuggestionSourceEnum {
+  OCCURRENCE
+  MANUAL
+  ASSEMBLY
+  COUNCIL
+  RESIDENT_DIRECT
+}
+
+enum SuggestionStatusEnum {
+  RECEIVED
+  UNDER_REVIEW
+  QUOTING
+  IN_PRIORITY_SURVEY
+  APPROVED
+  IN_PROGRESS
+  COMPLETED
+  DECLINED
+}
+
+type SuggestionDashboardViewModel {
+  total: Int!
+  received: Int!
+  underReview: Int!
+  quoting: Int!
+  inPrioritySurvey: Int!
+  approved: Int!
+  inProgress: Int!
+  completed: Int!
+  declined: Int!
+}
+
+type InventoryPlaceSummaryViewModel {
+  place_id: ID!
+  name: String!
+  kind: PlaceKind!
+  item_count: Int!
+  active_inspections_count: Int!
+  last_inspection_completed_at: DateTime
+  pending_requests_count: Int!
+  low_stock_count: Int!
+  out_of_stock_count: Int!
+}
+
+type InventoryCondoSummaryViewModel {
+  condo_id: String!
+  patrimony_places_count: Int!
+  consumable_places_count: Int!
+  active_inspections_count: Int!
+  pending_requests_count: Int!
+  low_stock_items_count: Int!
+  out_of_stock_items_count: Int!
+  places: [InventoryPlaceSummaryViewModel!]!
+}
+
+type ConsumableItemViewModel {
+  id: ID!
+  condo_id: String!
+  place_id: String!
+  name: String!
+  sku: String
+  category: String
+  description: String
+  unit: ConsumableUnit!
+  current_quantity: Int!
+  min_quantity: Int!
+  stock_status: ConsumableStockStatus!
+  version: Int!
+  last_movement_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+enum ConsumableUnit {
+  UNIT
+  BOX
+  PACK
+  LITER
+  MILLILITER
+  KILOGRAM
+  GRAM
+  ROLL
+  BOTTLE
+  PAIR
+  METER
+  OTHER
+}
+
+enum ConsumableStockStatus {
+  OK
+  LOW
+  OUT
+}
+
+type ConsumablePlaceOverviewViewModel {
+  place_id: ID!
+  place_name: String!
+  condo_id: String!
+  is_manager: Boolean!
+  can_create_request: Boolean!
+  can_manage_stock: Boolean!
+  can_approve_requests: Boolean!
+  total_items: Int!
+  low_stock_count: Int!
+  out_of_stock_count: Int!
+  pending_requests_count: Int!
+  movements_last_30_days: Int!
+  entries_last_30_days: Int!
+  withdrawals_last_30_days: Int!
+  categories: [String!]!
+  items: [ConsumableItemViewModel!]!
+}
+
+type ConsumableWithdrawalRequestViewModel {
+  id: ID!
+  condo_id: String!
+  place_id: String!
+  item_id: String!
+  item_name: String!
+  item_unit: ConsumableUnit!
+  item_sku: String
+  item_current_quantity: Int!
+  quantity: Int!
+  approved_quantity: Int
+  reason: String!
+  destination: String
+  requested_for_name: String
+  status: ConsumableRequestStatus!
+  requested_by_person_id: String!
+  requested_by_name: String!
+  reviewed_by_person_id: String
+  reviewed_by_name: String
+  reviewed_at: DateTime
+  review_note: String
+  canceled_by_person_id: String
+  canceled_by_name: String
+  canceled_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+enum ConsumableRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELED
+}
+
+type ConsumableWithdrawalRequestListViewModel {
+  total_count: Int!
+  requests: [ConsumableWithdrawalRequestViewModel!]!
+}
+
+type ConsumableMovementViewModel {
+  id: ID!
+  condo_id: String!
+  place_id: String!
+  item_id: String!
+  item_name: String!
+  item_unit: ConsumableUnit!
+  item_sku: String
+  type: ConsumableMovementType!
+  quantity_delta: Int!
+  balance_before: Int!
+  balance_after: Int!
+  reason: String
+  destination: String
+  recipient_name: String
+  actor_person_id: String!
+  actor_name: String!
+  requested_by_person_id: String
+  requested_by_name: String
+  withdrawal_request_id: String
+  occurred_at: DateTime!
+}
+
+enum ConsumableMovementType {
+  IN
+  OUT_DIRECT
+  OUT_REQUEST
+  ADJUSTMENT
+}
+
+type ConsumableMovementListViewModel {
+  total_count: Int!
+  movements: [ConsumableMovementViewModel!]!
+}
+
 type CondoResidentViewModel {
   id: String!
   condo_id: String!
@@ -1235,53 +1594,6 @@ type OccurrenceDashboardViewModel {
   totalLastResponseWithoutManager: Float!
   avgFirstResponseHours: Float
   avgClosingHours: Float
-}
-
-type PriorityItemType {
-  id: String!
-  name: String!
-}
-
-type PrioritySurveyResultType {
-  item: String!
-  count: Float!
-}
-
-type BlockDataPrioritySurveyRespondedType {
-  id: String!
-  name: String!
-}
-
-type UnityDataPrioritySurveyRespondedType {
-  id: String!
-  name: String!
-}
-
-type PeopleDataPrioritySurveyRespondedType {
-  name: String
-  email: String
-  block: BlockDataPrioritySurveyRespondedType
-  unity: UnityDataPrioritySurveyRespondedType
-  priority_items: [PriorityItemType!]
-}
-
-type PrioritySurveyViewModel {
-  id: ID!
-  name: String!
-  status: String!
-  people_data_responded: [PeopleDataPrioritySurveyRespondedType!]
-  link: String
-  description: String
-  condo_id: String!
-  priority_items: [PriorityItemType!]!
-  condominium_manager_id: String!
-  condo: CondoViewModel!
-  results: [PrioritySurveyResultType!]
-  created_at: DateTime!
-  updated_at: DateTime!
-  excluded_at: DateTime
-  excluded_by: PersonViewModel
-  closing_date: DateTime!
 }
 
 type RealizationBudgetViewModel {
@@ -2213,6 +2525,14 @@ type Query {
   mobilePackages(condoId: String!, status: MobilePackageStatus, search: String, limit: Int, offset: Int): MobilePackagesPage!
   mobilePackage(id: String!): MobilePackageDetail!
   mobilePackageFormOptions(condoId: String!): MobilePackageFormOptions!
+  fetchSuggestionsByCondominiumManager(condo_id: String, status: String, category: String, search: String): [SuggestionViewModel!]!
+  getSuggestionDashboard(condo_id: String): SuggestionDashboardViewModel!
+  getSuggestionById(id: String!): SuggestionViewModel!
+  listSuggestionsByOccurrence(occurrence_id: String!): [SuggestionViewModel!]!
+  inventoryCondoSummary(condo_id: String!): InventoryCondoSummaryViewModel!
+  consumablePlaceOverview(place_id: String!): ConsumablePlaceOverviewViewModel!
+  consumableWithdrawalRequests(input: ListConsumableRequestsInput!): ConsumableWithdrawalRequestListViewModel!
+  consumableMovements(input: ListConsumableMovementsInput!): ConsumableMovementListViewModel!
   mobileMe: MobileSessionPerson!
 }
 
@@ -2271,6 +2591,24 @@ enum MobileTaskDue {
   OVERDUE
   TODAY
   TOMORROW
+}
+
+input ListConsumableRequestsInput {
+  place_id: String!
+  status: ConsumableRequestStatus
+  limit: Int
+  offset: Int
+}
+
+input ListConsumableMovementsInput {
+  place_id: String!
+  item_id: String
+  type: ConsumableMovementType
+  from: DateTime
+  to: DateTime
+  search: String
+  limit: Int
+  offset: Int
 }
 
 type Mutation {
@@ -2529,6 +2867,28 @@ type Mutation {
   mobilePickupPackage(id: String!, pickedUpByName: String): MobilePackageDetail!
   mobileCancelPackage(id: String!, reason: String!): MobilePackageDetail!
   mobileDerivePackage(data: MobileDerivePackageInput!): MobilePackageDetail!
+  createSuggestion(data: CreateSuggestionInput!): SuggestionViewModel!
+  updateSuggestion(data: UpdateSuggestionInput!): SuggestionViewModel!
+  updateSuggestionStatus(data: UpdateSuggestionStatusInput!): SuggestionViewModel!
+  deleteSuggestion(id: String!): Boolean!
+  addSuggestionNote(suggestion_id: String!, description: String!): SuggestionEventViewModel!
+  linkOccurrenceToSuggestion(suggestion_id: String!, occurrence_id: String!): SuggestionViewModel!
+  unlinkOccurrenceFromSuggestion(suggestion_id: String!, occurrence_id: String!): SuggestionViewModel!
+  createSuggestionBudget(data: CreateSuggestionBudgetInput!): SuggestionBudgetViewModel!
+  updateSuggestionBudget(data: UpdateSuggestionBudgetInput!): SuggestionBudgetViewModel!
+  deleteSuggestionBudget(budget_id: String!): Boolean!
+  selectSuggestionBudget(suggestion_id: String!, budget_id: String!): SuggestionViewModel!
+  createPrioritySurveyFromSuggestions(data: CreatePrioritySurveyFromSuggestionsInput!): PrioritySurveyViewModel!
+  createConsumableItem(input: CreateConsumableItemInput!): ConsumableItemViewModel!
+  updateConsumableItem(input: UpdateConsumableItemInput!): ConsumableItemViewModel!
+  deleteConsumableItem(item_id: String!): Boolean!
+  registerConsumableEntry(input: RegisterConsumableEntryInput!): ConsumableMovementViewModel!
+  registerConsumableDirectWithdrawal(input: RegisterConsumableDirectWithdrawalInput!): ConsumableMovementViewModel!
+  adjustConsumableStock(input: AdjustConsumableStockInput!): ConsumableMovementViewModel!
+  createConsumableWithdrawalRequest(input: CreateConsumableWithdrawalRequestInput!): ConsumableWithdrawalRequestViewModel!
+  approveConsumableWithdrawalRequest(input: ApproveConsumableWithdrawalRequestInput!): ConsumableWithdrawalRequestViewModel!
+  rejectConsumableWithdrawalRequest(input: RejectConsumableWithdrawalRequestInput!): ConsumableWithdrawalRequestViewModel!
+  cancelConsumableWithdrawalRequest(request_id: String!): ConsumableWithdrawalRequestViewModel!
   createMobileSession(data: CreateAuthInput!): MobileAuth!
   refreshMobileSession(data: RefreshTokenClientSideInput!): MobileTokens!
   revokeMobileSession(refreshToken: String!): Boolean!
@@ -2821,6 +3181,7 @@ input UpdateOccurrenceInput {
   title: String
   description: String
   category: String
+  status: String
   person_name: String
   person_email: String
   person_phone: String
@@ -2977,7 +3338,8 @@ input UpdateCondoInput {
 
 input CreatePlaceInput {
   name: String!
-  place_type_id: String!
+  place_type_id: String
+  kind: PlaceKind
   condo_id: String!
 }
 
@@ -4130,4 +4492,144 @@ input MobileDerivePackageInput {
   unityId: String!
   recipientName: String!
   recipientEmail: String!
+}
+
+input CreateSuggestionInput {
+  condo_id: String!
+  title: String!
+  description: String!
+  category: SuggestionCategoryEnum
+  source: SuggestionSourceEnum
+  requester_name: String
+  requester_email: String
+  requester_phone: String
+  block_id: String
+  unity_id: String
+  estimated_cost_cents: Int
+  file_urls: [String!]
+  occurrence_id: String
+}
+
+input UpdateSuggestionInput {
+  id: String!
+  title: String
+  description: String
+  category: SuggestionCategoryEnum
+  requester_name: String
+  requester_email: String
+  requester_phone: String
+  block_id: String
+  unity_id: String
+  estimated_cost_cents: Int
+  file_urls: [String!]
+}
+
+input UpdateSuggestionStatusInput {
+  id: String!
+  status: SuggestionStatusEnum!
+  decision_reason: String
+}
+
+input CreateSuggestionBudgetInput {
+  suggestion_id: String!
+  supplier_id: String
+  supplier_name: String!
+  title: String!
+  description: String
+  price_cents: Int!
+  quoted_at: DateTime!
+  valid_until: DateTime
+  is_selected: Boolean
+  file_urls: [String!]
+}
+
+input UpdateSuggestionBudgetInput {
+  budget_id: String!
+  supplier_id: String
+  supplier_name: String
+  title: String
+  description: String
+  price_cents: Int
+  quoted_at: DateTime
+  valid_until: DateTime
+  is_selected: Boolean
+  file_urls: [String!]
+}
+
+input CreatePrioritySurveyFromSuggestionsInput {
+  condo_id: String!
+  name: String
+  description: String
+  closing_date: DateTime!
+  link_base: String
+  include_estimated_cost: Boolean
+  update_suggestion_status: Boolean
+  items: [SuggestionPrioritySurveyItemInput!]!
+}
+
+input SuggestionPrioritySurveyItemInput {
+  suggestion_id: String!
+  label: String
+  summary: String
+}
+
+input CreateConsumableItemInput {
+  place_id: String!
+  name: String!
+  sku: String
+  category: String
+  description: String
+  unit: ConsumableUnit
+  min_quantity: Int
+  initial_quantity: Int
+  initial_reason: String
+}
+
+input UpdateConsumableItemInput {
+  item_id: String!
+  name: String
+  sku: String
+  category: String
+  description: String
+  unit: ConsumableUnit
+  min_quantity: Int
+}
+
+input RegisterConsumableEntryInput {
+  item_id: String!
+  quantity: Int!
+  reason: String
+}
+
+input RegisterConsumableDirectWithdrawalInput {
+  item_id: String!
+  quantity: Int!
+  reason: String!
+  destination: String
+  recipient_name: String
+}
+
+input AdjustConsumableStockInput {
+  item_id: String!
+  new_quantity: Int!
+  reason: String!
+}
+
+input CreateConsumableWithdrawalRequestInput {
+  item_id: String!
+  quantity: Int!
+  reason: String!
+  destination: String
+  requested_for_name: String
+}
+
+input ApproveConsumableWithdrawalRequestInput {
+  request_id: String!
+  approved_quantity: Int
+  review_note: String
+}
+
+input RejectConsumableWithdrawalRequestInput {
+  request_id: String!
+  review_note: String!
 }

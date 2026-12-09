@@ -78,6 +78,7 @@ const summarySchema = z.object({
 const overviewSchema = z.object({
   canCreate: z.boolean(),
   canUpdate: z.boolean(),
+  consumablePlacesCount: z.number().int().default(0),
   places: z.array(
     z.object({
       id: z.string(),

@@ -190,7 +190,7 @@ export type MobileInventoryPlacesQueryVariables = Exact<{
 }>;
 
 
-export type MobileInventoryPlacesQuery = { mobileInventoryPlaces: { canCreate: boolean, canUpdate: boolean, places: Array<{ id: string, name: string, placeTypeName: string | null, deviceCount: number, inProgressCount: number, lastCompletedAt: string | null }>, activeInspections: Array<{ id: string, placeId: string, placeName: string, type: InventoryInspectionType, status: InventoryInspectionStatus, residentName: string | null, recipientName: string | null, startedAt: string, completedAt: string | null, totalItems: number, reviewedItems: number, nonconformingItems: number, isLegacy: boolean }> } };
+export type MobileInventoryPlacesQuery = { mobileInventoryPlaces: { canCreate: boolean, canUpdate: boolean, consumablePlacesCount: number, places: Array<{ id: string, name: string, placeTypeName: string | null, deviceCount: number, inProgressCount: number, lastCompletedAt: string | null }>, activeInspections: Array<{ id: string, placeId: string, placeName: string, type: InventoryInspectionType, status: InventoryInspectionStatus, residentName: string | null, recipientName: string | null, startedAt: string, completedAt: string | null, totalItems: number, reviewedItems: number, nonconformingItems: number, isLegacy: boolean }> } };
 
 export type MobilePlaceInspectionsQueryVariables = Exact<{
   placeId: string;
@@ -572,6 +572,7 @@ export const MobileInventoryPlacesDocument = new TypedDocumentString(`
   mobileInventoryPlaces(condoId: $condoId) {
     canCreate
     canUpdate
+    consumablePlacesCount
     places {
       id
       name
