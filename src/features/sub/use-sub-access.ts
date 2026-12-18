@@ -19,11 +19,9 @@ export function useSubAccess(enabled: boolean) {
 
   useEffect(() => {
     if (!enabled) {
-      setData(null)
       return
     }
     if (cachedAccess && Date.now() - cachedAccess.fetchedAt < CACHE_TTL_MS) {
-      setData(cachedAccess.value)
       return
     }
 
@@ -42,5 +40,5 @@ export function useSubAccess(enabled: boolean) {
     }
   }, [enabled])
 
-  return { data }
+  return { data: enabled ? data : null }
 }

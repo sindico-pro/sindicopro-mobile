@@ -18,12 +18,11 @@ import {
   Volume2,
   X,
 } from 'lucide-react-native'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
   FlatList,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -32,6 +31,7 @@ import {
   TextInput,
   View,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { ThemedText } from '@/components/themed-text'
 import { Screen } from '@/components/ui/screen'
@@ -53,6 +53,7 @@ import {
   uploadSubPhotoFromUri,
 } from '@/features/sub/api/sub-client'
 import { RealizationDraftCard } from '@/features/sub/components/realization-draft-card'
+import { useKeyboardInset } from '@/features/sub/use-keyboard-inset'
 import { useTheme } from '@/hooks/use-theme'
 import { authImageHeaders } from '@/lib/rest-client'
 import { pickPhoto } from '@/lib/upload-photo'
@@ -71,9 +72,27 @@ function formatSeconds(total: number) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
+function createOptimisticUserMessage(
+  conversationId: string,
+  content: string,
+  attachments: SubMessageAttachment[],
+): SubMessage {
+  return {
+    id: `temp_${Date.now()}`,
+    conversationId,
+    role: 'USER',
+    content,
+    attachments,
+    createdAt: new Date().toISOString(),
+  }
+}
+
 export function SubChatScreen() {
   const theme = useTheme()
+  const insets = useSafeAreaInsets()
+  const { keyboardInset, onContainerLayout } = useKeyboardInset()
   const selectedCondoCtx = useSelectedCondo()
+  const selectedCondoId = selectedCondoCtx.selected?.id ?? null
   const imageHeaders = authImageHeaders()
 
   const [access, setAccess] = useState<SubAccessStatus | null>(null)
@@ -81,9 +100,7 @@ export function SubChatScreen() {
     [],
   )
   const [activeConvId, setActiveConvId] = useState<string | null>(null)
-  const [condoId, setCondoId] = useState<string | null>(
-    selectedCondoCtx.selected?.id ?? null,
-  )
+  const [condoId, setCondoId] = useState<string | null>(selectedCondoId)
   const [messages, setMessages] = useState<SubMessage[]>([])
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
@@ -105,54 +122,69 @@ export function SubChatScreen() {
 
   const listRef = useRef<FlatList<SubMessage>>(null)
 
-  const bootstrap = useCallback(async () => {
-    setLoading(true)
-    try {
-      const [acc, convs] = await Promise.all([
-        getSubAccess(),
-        listSubConversations(),
-      ])
-      setAccess(acc)
-      setConversations(convs)
-
-      if (convs.length > 0) {
-        const latest = convs[0]
-        const detail = await getSubConversation(latest.id)
-        setActiveConvId(detail.conversation.id)
-        setCondoId(
-          detail.conversation.condoId ??
-            selectedCondoCtx.selected?.id ??
-            (acc.condos.length === 1 ? acc.condos[0].id : null),
-        )
-        setMessages(detail.messages)
-      } else {
-        setCondoId(
-          selectedCondoCtx.selected?.id ??
-            (acc.condos.length === 1 ? acc.condos[0].id : null),
-        )
-        setMessages([])
-      }
-    } catch (err) {
-      Alert.alert(
-        'SUB indisponível',
-        err instanceof Error
-          ? err.message
-          : 'Não foi possível carregar o assistente SUB.',
-      )
-    } finally {
-      setLoading(false)
-    }
-  }, [selectedCondoCtx.selected?.id])
-
   useEffect(() => {
-    void bootstrap()
-  }, [bootstrap])
+    let cancelled = false
+    void (async () => {
+      try {
+        const [acc, convs] = await Promise.all([
+          getSubAccess(),
+          listSubConversations(),
+        ])
+        if (cancelled) return
+        setAccess(acc)
+        setConversations(convs)
+
+        if (convs.length > 0) {
+          const latest = convs[0]
+          const detail = await getSubConversation(latest.id)
+          if (cancelled) return
+          setActiveConvId(detail.conversation.id)
+          setCondoId(
+            detail.conversation.condoId ??
+              selectedCondoId ??
+              (acc.condos.length === 1 ? acc.condos[0].id : null),
+          )
+          setMessages(detail.messages)
+        } else {
+          setCondoId(
+            selectedCondoId ??
+              (acc.condos.length === 1 ? acc.condos[0].id : null),
+          )
+          setMessages([])
+        }
+      } catch (err) {
+        if (cancelled) return
+        Alert.alert(
+          'SUB indisponível',
+          err instanceof Error
+            ? err.message
+            : 'Não foi possível carregar o assistente SUB.',
+        )
+      } finally {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      }
+    })()
+
+    return () => {
+      cancelled = true
+    }
+  }, [selectedCondoId])
 
   useEffect(() => {
     return () => {
       if (recordTimerRef.current) clearInterval(recordTimerRef.current)
     }
   }, [])
+
+  useEffect(() => {
+    if (keyboardInset <= 0) return
+    const frame = requestAnimationFrame(() => {
+      listRef.current?.scrollToEnd({ animated: true })
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [keyboardInset])
 
   const openConversation = async (id: string) => {
     setLoading(true)
@@ -326,18 +358,14 @@ export function SubChatScreen() {
         setConversations((prev) => [created, ...prev])
       }
 
-      const optimistic: SubMessage = {
-        id: `temp_${Date.now()}`,
-        conversationId: convId,
-        role: 'USER',
-        content:
-          trimmed ||
+      const optimistic = createOptimisticUserMessage(
+        convId,
+        trimmed ||
           (audioToSend
             ? `Áudio (${formatSeconds(audioToSend.durationSeconds)})`
             : 'Foto(s) enviada(s)'),
-        attachments: photosToSend,
-        createdAt: new Date().toISOString(),
-      }
+        photosToSend,
+      )
       setMessages((prev) => [...prev, optimistic])
 
       const res = await sendSubMessage(convId, {
@@ -422,11 +450,10 @@ export function SubChatScreen() {
   }
 
   return (
-    <Screen edges={['bottom', 'left', 'right']}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={90}
-        style={styles.flex}>
+    <Screen edges={['left', 'right']}>
+      <View
+        onLayout={onContainerLayout}
+        style={[styles.flex, { paddingBottom: keyboardInset }]}>
         {/* Top Toolbar */}
         <View
           style={[
@@ -483,6 +510,7 @@ export function SubChatScreen() {
         {access && access.condos.length > 1 ? (
           <ScrollView
             horizontal
+            keyboardShouldPersistTaps="handled"
             showsHorizontalScrollIndicator={false}
             style={[
               styles.condoBar,
@@ -530,6 +558,8 @@ export function SubChatScreen() {
             ref={listRef}
             data={messages}
             keyExtractor={(item) => item.id}
+            keyboardDismissMode="interactive"
+            keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.messagesContent}
             onContentSizeChange={() =>
               listRef.current?.scrollToEnd({ animated: true })
@@ -635,6 +665,7 @@ export function SubChatScreen() {
                             style={{
                               color: isUser ? '#FFFFFF' : theme.primaryText,
                               fontSize: 11,
+                              lineHeight: 15,
                             }}>
                             Áudio transcrito
                           </ThemedText>
@@ -708,7 +739,11 @@ export function SubChatScreen() {
                     ]}>
                     <ActivityIndicator color={theme.primary} size="small" />
                     <ThemedText
-                      style={{ color: theme.textSecondary, fontSize: 13 }}>
+                      style={{
+                        color: theme.textSecondary,
+                        fontSize: 13,
+                        lineHeight: 18,
+                      }}>
                       Sub está analisando...
                     </ThemedText>
                   </View>
@@ -725,6 +760,10 @@ export function SubChatScreen() {
             {
               borderTopColor: theme.border,
               backgroundColor: theme.surface,
+              paddingBottom:
+                keyboardInset > 0
+                  ? Spacing.two
+                  : Math.max(insets.bottom, Spacing.two),
             },
           ]}>
           {pendingPhotos.length > 0 ? (
@@ -775,6 +814,7 @@ export function SubChatScreen() {
                     color: theme.primaryText,
                     fontFamily: Fonts.semibold,
                     fontSize: 12,
+                    lineHeight: 16,
                   }}>
                   Áudio gravado ({formatSeconds(recordedAudio.durationSeconds)})
                 </ThemedText>
@@ -847,10 +887,11 @@ export function SubChatScreen() {
             <TextInput
               value={text}
               onChangeText={setText}
-              placeholder="Pergunte ou lance uma realização..."
+              placeholder="Pergunte ao Sub..."
               placeholderTextColor={theme.textSecondary}
               editable={!sending && !isRecording}
               multiline
+              textAlignVertical="center"
               style={[
                 styles.textInput,
                 {
@@ -889,7 +930,7 @@ export function SubChatScreen() {
             </Pressable>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </View>
 
       {/* Conversations History Modal */}
       <Modal
@@ -913,7 +954,10 @@ export function SubChatScreen() {
           <FlatList
             data={conversations}
             keyExtractor={(c) => c.id}
-            contentContainerStyle={styles.modalList}
+            contentContainerStyle={[
+              styles.modalList,
+              { paddingBottom: Math.max(insets.bottom, Spacing.four) },
+            ]}
             ListEmptyComponent={
               <ThemedText
                 style={{
@@ -940,7 +984,11 @@ export function SubChatScreen() {
                     {item.title}
                   </ThemedText>
                   <ThemedText
-                    style={{ color: theme.textSecondary, fontSize: 12 }}>
+                    style={{
+                      color: theme.textSecondary,
+                      fontSize: 12,
+                      lineHeight: 16,
+                    }}>
                     {item.condoName ? `${item.condoName} · ` : ''}
                     {new Date(item.lastMessageAt).toLocaleDateString('pt-BR')}
                   </ThemedText>
@@ -982,8 +1030,8 @@ const styles = StyleSheet.create({
     width: 36,
   },
   toolbarTextWrap: { flex: 1 },
-  toolbarTitle: { fontFamily: Fonts.bold, fontSize: 14 },
-  toolbarSub: { fontFamily: Fonts.sans, fontSize: 11 },
+  toolbarTitle: { fontFamily: Fonts.bold, fontSize: 15, lineHeight: 20 },
+  toolbarSub: { fontFamily: Fonts.sans, fontSize: 12, lineHeight: 16 },
   toolbarActions: { flexDirection: 'row', gap: 8 },
   iconBtn: {
     alignItems: 'center',
@@ -992,20 +1040,22 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     width: 36,
   },
-  condoBar: { borderBottomWidth: 1, maxHeight: 48 },
+  condoBar: { borderBottomWidth: 1, flexGrow: 0, flexShrink: 0 },
   condoBarContent: {
     alignItems: 'center',
     gap: 8,
     paddingHorizontal: Spacing.three,
-    paddingVertical: 8,
+    paddingVertical: 10,
   },
   condoChip: {
+    alignItems: 'center',
     borderRadius: Radius.pill,
     borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
   },
-  condoChipText: { fontFamily: Fonts.semibold, fontSize: 12 },
+  condoChipText: { fontFamily: Fonts.semibold, fontSize: 13, lineHeight: 17 },
   messagesContent: {
     flexGrow: 1,
     gap: 12,
@@ -1018,7 +1068,7 @@ const styles = StyleSheet.create({
     paddingTop: 28,
   },
   welcomeAvatar: { borderRadius: Radius.pill, height: 84, width: 84 },
-  welcomeTitle: { fontFamily: Fonts.bold, fontSize: 19 },
+  welcomeTitle: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 25 },
   welcomeDesc: {
     fontFamily: Fonts.sans,
     fontSize: 14,
@@ -1032,7 +1082,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 11,
   },
-  quickChipText: { fontFamily: Fonts.semibold, fontSize: 13 },
+  quickChipText: { fontFamily: Fonts.semibold, fontSize: 13, lineHeight: 18 },
   msgRow: { flexDirection: 'row', gap: 8 },
   msgRowUser: { justifyContent: 'flex-end' },
   msgRowSub: { justifyContent: 'flex-start' },
@@ -1078,12 +1128,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 7,
     paddingVertical: 3,
   },
-  citationText: { fontFamily: Fonts.medium, fontSize: 11 },
+  citationText: { fontFamily: Fonts.medium, fontSize: 11, lineHeight: 15 },
   composerWrap: {
     borderTopWidth: 1,
     gap: 8,
     paddingHorizontal: Spacing.two,
-    paddingVertical: Spacing.two,
+    paddingTop: Spacing.two,
   },
   pendingPhotosRow: { gap: 8, paddingBottom: 4 },
   pendingPhotoWrap: { position: 'relative' },
@@ -1107,7 +1157,12 @@ const styles = StyleSheet.create({
     paddingVertical: 1,
     position: 'absolute',
   },
-  roleTagText: { color: '#FFFFFF', fontFamily: Fonts.bold, fontSize: 8 },
+  roleTagText: {
+    color: '#FFFFFF',
+    fontFamily: Fonts.bold,
+    fontSize: 9,
+    lineHeight: 11,
+  },
   audioBanner: {
     alignItems: 'center',
     borderRadius: 10,
@@ -1132,6 +1187,7 @@ const styles = StyleSheet.create({
     color: '#B91C1C',
     fontFamily: Fonts.semibold,
     fontSize: 12,
+    lineHeight: 16,
   },
   stopBtn: {
     alignItems: 'center',
@@ -1142,32 +1198,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  stopBtnText: { color: '#FFFFFF', fontFamily: Fonts.bold, fontSize: 11 },
+  stopBtnText: {
+    color: '#FFFFFF',
+    fontFamily: Fonts.bold,
+    fontSize: 11,
+    lineHeight: 14,
+  },
   inputRow: { alignItems: 'flex-end', flexDirection: 'row', gap: 6 },
   mediaBtn: {
     alignItems: 'center',
-    borderRadius: Radius.control,
-    height: 40,
+    borderRadius: Radius.pill,
+    height: 38,
     justifyContent: 'center',
-    width: 38,
+    width: 36,
   },
   textInput: {
-    borderRadius: Radius.control,
+    borderRadius: 20,
     borderWidth: 1,
     flex: 1,
     fontFamily: Fonts.sans,
-    fontSize: 14,
-    maxHeight: 96,
-    minHeight: 40,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    fontSize: 15,
+    lineHeight: 20,
+    maxHeight: 108,
+    minHeight: 38,
+    paddingBottom: Platform.OS === 'ios' ? 9 : 7,
+    paddingHorizontal: 14,
+    paddingTop: Platform.OS === 'ios' ? 9 : 7,
   },
   sendBtn: {
     alignItems: 'center',
-    borderRadius: Radius.control,
-    height: 40,
+    borderRadius: Radius.pill,
+    height: 38,
     justifyContent: 'center',
-    width: 40,
+    width: 38,
   },
   modalRoot: { flex: 1 },
   modalHeader: {
@@ -1177,7 +1240,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: Spacing.three,
   },
-  modalTitle: { fontFamily: Fonts.bold, fontSize: 17 },
+  modalTitle: { fontFamily: Fonts.bold, fontSize: 17, lineHeight: 22 },
   modalList: { gap: 10, padding: Spacing.three },
   convRow: {
     alignItems: 'center',
@@ -1187,5 +1250,5 @@ const styles = StyleSheet.create({
     gap: 10,
     padding: Spacing.three,
   },
-  convTitle: { fontFamily: Fonts.semibold, fontSize: 14 },
+  convTitle: { fontFamily: Fonts.semibold, fontSize: 14, lineHeight: 20 },
 })

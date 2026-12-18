@@ -240,7 +240,12 @@ export function RealizationDraftCard({
         {isCancelled ? (
           <View style={styles.inlineRow}>
             <XCircle color={theme.textSecondary} size={14} />
-            <ThemedText style={{ color: theme.textSecondary, fontSize: 12 }}>
+            <ThemedText
+              style={{
+                color: theme.textSecondary,
+                fontSize: 12,
+                lineHeight: 16,
+              }}>
               Rascunho descartado.
             </ThemedText>
           </View>
@@ -297,6 +302,7 @@ const styles = StyleSheet.create({
   headerText: {
     fontFamily: Fonts.bold,
     fontSize: 12,
+    lineHeight: 16,
   },
   body: {
     gap: Spacing.two,
@@ -326,6 +332,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontFamily: Fonts.bold,
     fontSize: 9,
+    lineHeight: 12,
   },
   metaRow: {
     flexDirection: 'row',
@@ -343,10 +350,12 @@ const styles = StyleSheet.create({
   pillText: {
     fontFamily: Fonts.medium,
     fontSize: 11,
+    lineHeight: 15,
   },
   title: {
     fontFamily: Fonts.bold,
     fontSize: 14,
+    lineHeight: 20,
   },
   description: {
     fontFamily: Fonts.sans,
@@ -363,6 +372,7 @@ const styles = StyleSheet.create({
   warnText: {
     fontFamily: Fonts.medium,
     fontSize: 12,
+    lineHeight: 17,
   },
   confirmedRow: {
     alignItems: 'center',
@@ -380,10 +390,12 @@ const styles = StyleSheet.create({
   confirmedText: {
     fontFamily: Fonts.semibold,
     fontSize: 12,
+    lineHeight: 16,
   },
   linkText: {
     fontFamily: Fonts.bold,
     fontSize: 12,
+    lineHeight: 16,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -403,6 +415,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontFamily: Fonts.bold,
     fontSize: 13,
+    lineHeight: 18,
   },
   cancelBtn: {
     alignItems: 'center',
@@ -415,5 +428,6 @@ const styles = StyleSheet.create({
   cancelBtnText: {
     fontFamily: Fonts.medium,
     fontSize: 12,
+    lineHeight: 16,
   },
 })
