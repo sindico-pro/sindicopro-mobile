@@ -1,6 +1,7 @@
 import { AppError } from '@/lib/graphql/errors'
 import {
   authenticatedMultipartPost,
+  createMultipartFilePart,
   ensureFreshAccessToken,
   serverUrl,
 } from '@/lib/rest-client'
@@ -73,7 +74,7 @@ export interface SubAccessStatus {
   allowed: boolean
   reason?: string
   accessMode: 'ALLOWLIST' | 'ALL_MANAGERS' | 'DISABLED'
-  condos: Array<{
+  condos: {
     id: string
     name: string
     canCreateRealization: boolean
@@ -90,7 +91,7 @@ export interface SubAccessStatus {
         status: SubDocumentIndexStatus
       } | null
     }
-  }>
+  }[]
   quota: {
     monthlyMessagesLimit: number
     monthlyMessagesUsed: number
@@ -233,11 +234,14 @@ export async function uploadSubPhotoFromUri(input: {
 }): Promise<SubMessageAttachment> {
   const compressedUri = await compressPhoto(input.uri)
   const formData = new FormData()
-  formData.append('file', {
-    uri: compressedUri,
-    name: `foto-sub-${Date.now()}.jpg`,
-    type: 'image/jpeg',
-  } as unknown as Blob)
+  formData.append(
+    'file',
+    createMultipartFilePart({
+      uri: compressedUri,
+      name: `foto-sub-${Date.now()}.jpg`,
+      type: 'image/jpeg',
+    }),
+  )
   if (input.condoId) formData.append('condoId', input.condoId)
   formData.append('photoRole', input.photoRole ?? 'after')
 
@@ -287,11 +291,14 @@ export async function sendSubMessage(
 }> {
   if (payload.audio?.uri) {
     const formData = new FormData()
-    formData.append('audio', {
-      uri: payload.audio.uri,
-      name: `audio-${Date.now()}.m4a`,
-      type: payload.audio.mimeType ?? 'audio/mp4',
-    } as unknown as Blob)
+    formData.append(
+      'audio',
+      createMultipartFilePart({
+        uri: payload.audio.uri,
+        name: `audio-${Date.now()}.m4a`,
+        type: payload.audio.mimeType ?? 'audio/mp4',
+      }),
+    )
     if (payload.text) formData.append('text', payload.text)
     if (payload.condoId) formData.append('condoId', payload.condoId)
     if (payload.attachments?.length) {

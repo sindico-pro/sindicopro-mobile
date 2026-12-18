@@ -1,3 +1,6 @@
+import { File } from 'expo-file-system'
+import { Platform } from 'react-native'
+
 import { readTokenExpiration } from '@/features/auth/session/token'
 import { getGraphqlUrl } from '@/lib/env'
 import { getAuthBridge } from '@/lib/graphql/auth-bridge'
@@ -61,6 +64,76 @@ async function readErrorMessage(response: Response, fallback: string) {
   }
 }
 
+export interface MultipartFilePartInput {
+  uri: string
+  name: string
+  type: string
+}
+
+/**
+ * Creates a FormData part compatible with Expo SDK 58's `expo/fetch`
+ * (`convertFormDataAsync` expects `name`, `type`, and `bytes()`).
+ * Preserves `uri` so legacy React Native XHR consumers keep working too.
+ */
+export function createMultipartFilePart(
+  input: MultipartFilePartInput,
+): Blob {
+  if (Platform.OS === 'web') {
+    return input as unknown as Blob
+  }
+
+  const localFile = new File(input.uri)
+  return {
+    uri: input.uri,
+    name: input.name,
+    type: input.type,
+    bytes: () => localFile.bytes(),
+  } as unknown as Blob
+}
+
+/**
+ * Upgrades legacy React Native `{ uri, name, type }` FormData parts in-place
+ * with a `bytes()` reader backed by `expo-file-system` so Expo's native fetch
+ * never throws `Unsupported FormDataPart implementation`.
+ */
+export function normalizeFormDataForUpload(formData: FormData): FormData {
+  if (Platform.OS === 'web') return formData
+
+  const rawParts = (
+    formData as unknown as { _parts?: [string, unknown][] }
+  )._parts
+  if (!Array.isArray(rawParts)) return formData
+
+  let changed = false
+  const normalized = new FormData()
+  for (const [key, value] of rawParts) {
+    if (
+      value &&
+      typeof value === 'object' &&
+      'uri' in value &&
+      typeof (value as { uri?: unknown }).uri === 'string' &&
+      !('bytes' in value)
+    ) {
+      changed = true
+      const part = value as { uri: string; name?: string; type?: string }
+      const localFile = new File(part.uri)
+      normalized.append(
+        key,
+        {
+          uri: part.uri,
+          name: part.name ?? localFile.name ?? 'file',
+          type: part.type ?? localFile.type ?? 'application/octet-stream',
+          bytes: () => localFile.bytes(),
+        } as unknown as Blob,
+      )
+    } else {
+      normalized.append(key, value as unknown as Blob)
+    }
+  }
+
+  return changed ? normalized : formData
+}
+
 export async function authenticatedMultipartPost<T = unknown>(input: {
   path: string
   formData: FormData
@@ -72,6 +145,9 @@ export async function authenticatedMultipartPost<T = unknown>(input: {
   const controller = new AbortController()
   const timeout = setTimeout(() => controller.abort(), input.timeoutMs ?? 30_000)
   const fallback = input.fallbackMessage ?? 'Não foi possível enviar o arquivo. Tente novamente.'
+  const body = input.fetch
+    ? input.formData
+    : normalizeFormDataForUpload(input.formData)
 
   try {
     const response = await (input.fetch ?? fetch)(serverUrl(input.path), {
@@ -80,7 +156,7 @@ export async function authenticatedMultipartPost<T = unknown>(input: {
         Authorization: `Bearer ${token}`,
         Accept: 'application/json',
       },
-      body: input.formData,
+      body,
       signal: controller.signal,
     })
 

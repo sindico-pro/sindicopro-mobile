@@ -4,6 +4,7 @@ import {
   setAudioModeAsync,
   useAudioRecorder,
 } from 'expo-audio'
+import { File } from 'expo-file-system'
 import { Image } from 'expo-image'
 import {
   BookOpen,
@@ -13,7 +14,6 @@ import {
   Mic,
   Plus,
   Send,
-  Square,
   Trash2,
   Volume2,
   X,
@@ -72,6 +72,13 @@ function formatSeconds(total: number) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
+function cleanMarkdownText(raw: string): string {
+  return raw
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/\*([^*\n]+)\*/g, '$1')
+    .replace(/^#{1,3}\s+/gm, '')
+}
+
 function createOptimisticUserMessage(
   conversationId: string,
   content: string,
@@ -114,6 +121,7 @@ export function SubChatScreen() {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
   const [isRecording, setIsRecording] = useState(false)
   const [recordingSec, setRecordingSec] = useState(0)
+  const recordingSecRef = useRef(0)
   const recordTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const [recordedAudio, setRecordedAudio] = useState<{
     uri: string
@@ -297,45 +305,99 @@ export function SubChatScreen() {
       })
       await recorder.prepareToRecordAsync()
       recorder.record()
+      recordingSecRef.current = 0
       setRecordingSec(0)
       setIsRecording(true)
       recordTimerRef.current = setInterval(() => {
-        setRecordingSec((sec) => {
-          if (sec + 1 >= 120) {
-            void stopRecording()
-          }
-          return sec + 1
-        })
+        const nextSec = recordingSecRef.current + 1
+        recordingSecRef.current = nextSec
+        setRecordingSec(nextSec)
+        if (nextSec >= 120) {
+          void finishRecording({ sendImmediately: false })
+        }
       }, 1000)
     } catch {
       Alert.alert('Erro', 'Não foi possível iniciar a gravação de áudio.')
     }
   }
 
-  const stopRecording = async () => {
+  const cancelRecording = async () => {
     if (recordTimerRef.current) {
       clearInterval(recordTimerRef.current)
       recordTimerRef.current = null
     }
     setIsRecording(false)
+    recordingSecRef.current = 0
+    setRecordingSec(0)
     try {
       await recorder.stop()
-      const uri = recorder.uri
-      if (uri) {
-        setRecordedAudio({
-          uri,
-          durationSeconds: Math.max(1, recordingSec),
-        })
-      }
     } catch {
       // Ignore stop error if already stopped
+    } finally {
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
+      }).catch(() => undefined)
     }
   }
 
-  const handleSend = async (overrideText?: string) => {
+  const finishRecording = async (options?: { sendImmediately?: boolean }) => {
+    if (recordTimerRef.current) {
+      clearInterval(recordTimerRef.current)
+      recordTimerRef.current = null
+    }
+    const elapsedSeconds = Math.max(1, recordingSecRef.current)
+    setIsRecording(false)
+    try {
+      await recorder.stop()
+      const uri = recorder.uri ?? recorder.getStatus()?.url ?? null
+      await setAudioModeAsync({
+        allowsRecording: false,
+        playsInSilentMode: true,
+      }).catch(() => undefined)
+
+      if (!uri) {
+        Alert.alert(
+          'Áudio indisponível',
+          'Não foi possível capturar o áudio. Tente gravar novamente.',
+        )
+        return
+      }
+
+      if (Platform.OS !== 'web') {
+        const file = new File(uri)
+        if (!file.exists || file.size <= 0) {
+          Alert.alert(
+            'Áudio vazio',
+            'O áudio não foi gravado corretamente. Verifique o microfone e tente novamente.',
+          )
+          return
+        }
+      }
+
+      const captured = {
+        uri,
+        durationSeconds: elapsedSeconds,
+      }
+
+      if (options?.sendImmediately) {
+        await handleSend(undefined, captured)
+      } else {
+        setRecordedAudio(captured)
+      }
+    } catch {
+      Alert.alert('Erro', 'Não foi possível finalizar a gravação de áudio.')
+    }
+  }
+
+  const handleSend = async (
+    overrideText?: string,
+    overrideAudio?: { uri: string; durationSeconds: number } | null,
+  ) => {
     const trimmed = (overrideText ?? text).trim()
+    const audioToSend = overrideAudio ?? recordedAudio
     if (
-      (!trimmed && pendingPhotos.length === 0 && !recordedAudio) ||
+      (!trimmed && pendingPhotos.length === 0 && !audioToSend) ||
       sending ||
       uploadingPhoto
     ) {
@@ -343,11 +405,13 @@ export function SubChatScreen() {
     }
 
     setSending(true)
+    const previousText = text
     const photosToSend = [...pendingPhotos]
-    const audioToSend = recordedAudio
     setText('')
     setPendingPhotos([])
     setRecordedAudio(null)
+
+    let optimisticId: string | null = null
 
     try {
       let convId = activeConvId
@@ -366,6 +430,7 @@ export function SubChatScreen() {
             : 'Foto(s) enviada(s)'),
         photosToSend,
       )
+      optimisticId = optimistic.id
       setMessages((prev) => [...prev, optimistic])
 
       const res = await sendSubMessage(convId, {
@@ -409,6 +474,13 @@ export function SubChatScreen() {
         .then(setAccess)
         .catch(() => undefined)
     } catch (err) {
+      // Remove failed optimistic bubble and restore user's draft so nothing is lost
+      if (optimisticId) {
+        setMessages((prev) => prev.filter((m) => m.id !== optimisticId))
+      }
+      if (!overrideText && previousText) setText(previousText)
+      if (photosToSend.length > 0) setPendingPhotos(photosToSend)
+      if (audioToSend) setRecordedAudio(audioToSend)
       Alert.alert(
         'Não foi possível enviar',
         err instanceof Error ? err.message : 'Tente novamente em instantes.',
@@ -492,7 +564,7 @@ export function SubChatScreen() {
                 styles.iconBtn,
                 { backgroundColor: theme.backgroundElement },
               ]}>
-              <History color={theme.text} size={18} />
+              <History color={theme.text} size={20} />
             </Pressable>
             <Pressable
               accessibilityLabel="Nova conversa"
@@ -501,7 +573,7 @@ export function SubChatScreen() {
                 styles.iconBtn,
                 { backgroundColor: theme.primaryMuted },
               ]}>
-              <Plus color={theme.primaryText} size={18} />
+              <Plus color={theme.primaryText} size={21} />
             </Pressable>
           </View>
         </View>
@@ -677,7 +749,7 @@ export function SubChatScreen() {
                           styles.bubbleText,
                           { color: isUser ? '#FFFFFF' : theme.text },
                         ]}>
-                        {item.content.replace(/\*\*/g, '')}
+                        {cleanMarkdownText(item.content)}
                       </ThemedText>
 
                       {!isUser && item.citations && item.citations.length > 0 ? (
@@ -693,7 +765,7 @@ export function SubChatScreen() {
                                 styles.citationChip,
                                 { backgroundColor: theme.backgroundElement },
                               ]}>
-                              <BookOpen color={theme.primary} size={11} />
+                              <BookOpen color={theme.primary} size={13} />
                               <ThemedText style={styles.citationText}>
                                 {cit.documentTitle}
                                 {cit.pageNumber ? ` · p.${cit.pageNumber}` : ''}
@@ -762,13 +834,14 @@ export function SubChatScreen() {
               backgroundColor: theme.surface,
               paddingBottom:
                 keyboardInset > 0
-                  ? Spacing.two
-                  : Math.max(insets.bottom, Spacing.two),
+                  ? Spacing.three
+                  : Math.max(insets.bottom + 4, Spacing.three),
             },
           ]}>
           {pendingPhotos.length > 0 ? (
             <ScrollView
               horizontal
+              keyboardShouldPersistTaps="handled"
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.pendingPhotosRow}>
               {pendingPhotos.map((p) => (
@@ -779,9 +852,11 @@ export function SubChatScreen() {
                     contentFit="cover"
                   />
                   <Pressable
+                    accessibilityLabel="Remover foto"
+                    hitSlop={8}
                     onPress={() => removePendingPhoto(p.id)}
                     style={styles.removePhotoBtn}>
-                    <X color="#FFFFFF" size={11} />
+                    <X color="#FFFFFF" size={14} />
                   </Pressable>
                   <Pressable
                     onPress={() => togglePhotoRole(p.id)}
@@ -808,127 +883,180 @@ export function SubChatScreen() {
                 { backgroundColor: theme.primaryMuted },
               ]}>
               <View style={styles.inlineRow}>
-                <Volume2 color={theme.primaryText} size={15} />
+                <Volume2 color={theme.primaryText} size={18} />
                 <ThemedText
                   style={{
                     color: theme.primaryText,
                     fontFamily: Fonts.semibold,
-                    fontSize: 12,
-                    lineHeight: 16,
+                    fontSize: 14,
+                    lineHeight: 19,
                   }}>
-                  Áudio gravado ({formatSeconds(recordedAudio.durationSeconds)})
+                  Áudio pronto ({formatSeconds(recordedAudio.durationSeconds)})
                 </ThemedText>
               </View>
-              <Pressable onPress={() => setRecordedAudio(null)}>
-                <X color={theme.primaryText} size={16} />
+              <Pressable
+                accessibilityLabel="Remover áudio"
+                hitSlop={10}
+                onPress={() => setRecordedAudio(null)}
+                style={styles.audioRemoveBtn}>
+                <X color={theme.primaryText} size={18} />
               </Pressable>
             </View>
           ) : null}
 
           {isRecording ? (
-            <View style={styles.recordingBanner}>
-              <ThemedText style={styles.recordingText}>
-                ● Gravando áudio... {formatSeconds(recordingSec)}
-              </ThemedText>
-              <Pressable
-                onPress={() => void stopRecording()}
-                style={styles.stopBtn}>
-                <Square color="#FFFFFF" size={11} />
-                <ThemedText style={styles.stopBtnText}>Parar</ThemedText>
-              </Pressable>
+            <View style={styles.recordingCard}>
+              <View style={styles.recordingHeader}>
+                <View style={styles.recordingDot} />
+                <ThemedText style={styles.recordingTitle}>
+                  Gravando áudio · {formatSeconds(recordingSec)}
+                </ThemedText>
+              </View>
+              <View style={styles.recordingActions}>
+                <Pressable
+                  accessibilityLabel="Cancelar gravação"
+                  onPress={() => void cancelRecording()}
+                  style={[
+                    styles.recordingCancelBtn,
+                    {
+                      backgroundColor: theme.background,
+                      borderColor: theme.border,
+                    },
+                  ]}>
+                  <X color={theme.text} size={18} />
+                  <ThemedText style={styles.recordingCancelText}>
+                    Cancelar
+                  </ThemedText>
+                </Pressable>
+                <Pressable
+                  accessibilityLabel="Enviar áudio gravado"
+                  onPress={() =>
+                    void finishRecording({ sendImmediately: true })
+                  }
+                  style={[
+                    styles.recordingSendBtn,
+                    { backgroundColor: theme.primary },
+                  ]}>
+                  <Send color="#FFFFFF" size={18} />
+                  <ThemedText style={styles.recordingSendText}>
+                    Enviar áudio
+                  </ThemedText>
+                </Pressable>
+              </View>
             </View>
-          ) : null}
-
-          <View style={styles.inputRow}>
-            <Pressable
-              disabled={sending || uploadingPhoto || isRecording}
-              onPress={() => void handleAttachPhoto('camera')}
+          ) : (
+            <View
               style={[
-                styles.mediaBtn,
-                { backgroundColor: theme.backgroundElement },
-              ]}>
-              {uploadingPhoto ? (
-                <ActivityIndicator color={theme.primary} size="small" />
-              ) : (
-                <Camera color={theme.text} size={18} />
-              )}
-            </Pressable>
-
-            <Pressable
-              disabled={sending || uploadingPhoto || isRecording}
-              onPress={() => void handleAttachPhoto('library')}
-              style={[
-                styles.mediaBtn,
-                { backgroundColor: theme.backgroundElement },
-              ]}>
-              <ImagePlus color={theme.text} size={18} />
-            </Pressable>
-
-            <Pressable
-              disabled={sending || uploadingPhoto}
-              onPress={() =>
-                isRecording ? void stopRecording() : void startRecording()
-              }
-              style={[
-                styles.mediaBtn,
-                {
-                  backgroundColor: isRecording
-                    ? '#FEE2E2'
-                    : theme.backgroundElement,
-                },
-              ]}>
-              {isRecording ? (
-                <Square color="#DC2626" size={16} />
-              ) : (
-                <Mic color={theme.text} size={18} />
-              )}
-            </Pressable>
-
-            <TextInput
-              value={text}
-              onChangeText={setText}
-              placeholder="Pergunte ao Sub..."
-              placeholderTextColor={theme.textSecondary}
-              editable={!sending && !isRecording}
-              multiline
-              textAlignVertical="center"
-              style={[
-                styles.textInput,
+                styles.composerCard,
                 {
                   borderColor: theme.border,
-                  color: theme.text,
                   backgroundColor: theme.background,
                 },
-              ]}
-            />
-
-            <Pressable
-              disabled={
-                (!text.trim() &&
-                  pendingPhotos.length === 0 &&
-                  !recordedAudio) ||
-                sending ||
-                uploadingPhoto ||
-                isRecording
-              }
-              onPress={() => void handleSend()}
-              style={[
-                styles.sendBtn,
-                {
-                  backgroundColor: theme.primary,
-                  opacity:
-                    (!text.trim() &&
-                      pendingPhotos.length === 0 &&
-                      !recordedAudio) ||
-                    sending ||
-                    isRecording
-                      ? 0.45
-                      : 1,
-                },
               ]}>
-              <Send color="#FFFFFF" size={17} />
-            </Pressable>
-          </View>
+              <TextInput
+                value={text}
+                onChangeText={setText}
+                placeholder="Pergunte ao Sub ou conte a realização..."
+                placeholderTextColor={theme.textSecondary}
+                editable={!sending}
+                multiline
+                style={[
+                  styles.textInput,
+                  {
+                    color: theme.text,
+                  },
+                ]}
+              />
+
+              <View style={styles.composerActionsRow}>
+                <View style={styles.mediaActionsGroup}>
+                  <Pressable
+                    accessibilityLabel="Tirar foto com a câmera"
+                    disabled={sending || uploadingPhoto}
+                    onPress={() => void handleAttachPhoto('camera')}
+                    style={[
+                      styles.mediaPillBtn,
+                      { backgroundColor: theme.surface, borderColor: theme.border },
+                    ]}>
+                    {uploadingPhoto ? (
+                      <ActivityIndicator color={theme.primary} size="small" />
+                    ) : (
+                      <Camera color={theme.text} size={19} />
+                    )}
+                    <ThemedText style={styles.mediaPillText}>Câmera</ThemedText>
+                  </Pressable>
+
+                  <Pressable
+                    accessibilityLabel="Escolher foto da galeria"
+                    disabled={sending || uploadingPhoto}
+                    onPress={() => void handleAttachPhoto('library')}
+                    style={[
+                      styles.mediaPillBtn,
+                      { backgroundColor: theme.surface, borderColor: theme.border },
+                    ]}>
+                    <ImagePlus color={theme.text} size={19} />
+                    <ThemedText style={styles.mediaPillText}>Fotos</ThemedText>
+                  </Pressable>
+                </View>
+
+                <View style={styles.primaryActionsGroup}>
+                  {text.trim() || pendingPhotos.length > 0 || recordedAudio ? (
+                    <>
+                      {!recordedAudio ? (
+                        <Pressable
+                          accessibilityLabel="Gravar áudio"
+                          disabled={sending || uploadingPhoto}
+                          onPress={() => void startRecording()}
+                          style={[
+                            styles.micIconBtn,
+                            {
+                              backgroundColor: theme.surface,
+                              borderColor: theme.border,
+                            },
+                          ]}>
+                          <Mic color={theme.text} size={20} />
+                        </Pressable>
+                      ) : null}
+
+                      <Pressable
+                        accessibilityLabel="Enviar mensagem"
+                        disabled={sending || uploadingPhoto}
+                        onPress={() => void handleSend()}
+                        style={[
+                          styles.primaryPillBtn,
+                          {
+                            backgroundColor: theme.primary,
+                            opacity: sending || uploadingPhoto ? 0.55 : 1,
+                          },
+                        ]}>
+                        <Send color="#FFFFFF" size={18} />
+                        <ThemedText style={styles.primaryPillText}>
+                          Enviar
+                        </ThemedText>
+                      </Pressable>
+                    </>
+                  ) : (
+                    <Pressable
+                      accessibilityLabel="Gravar áudio para o Sub"
+                      disabled={sending || uploadingPhoto}
+                      onPress={() => void startRecording()}
+                      style={[
+                        styles.primaryPillBtn,
+                        {
+                          backgroundColor: theme.primary,
+                          opacity: sending || uploadingPhoto ? 0.55 : 1,
+                        },
+                      ]}>
+                      <Mic color="#FFFFFF" size={20} />
+                      <ThemedText style={styles.primaryPillText}>
+                        Áudio
+                      </ThemedText>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+            </View>
+          )}
         </View>
       </View>
 
@@ -1026,24 +1154,24 @@ const styles = StyleSheet.create({
   },
   miniAvatar: {
     borderRadius: Radius.pill,
-    height: 36,
-    width: 36,
+    height: 42,
+    width: 42,
   },
   toolbarTextWrap: { flex: 1 },
-  toolbarTitle: { fontFamily: Fonts.bold, fontSize: 15, lineHeight: 20 },
-  toolbarSub: { fontFamily: Fonts.sans, fontSize: 12, lineHeight: 16 },
-  toolbarActions: { flexDirection: 'row', gap: 8 },
+  toolbarTitle: { fontFamily: Fonts.bold, fontSize: 16, lineHeight: 21 },
+  toolbarSub: { fontFamily: Fonts.sans, fontSize: 13, lineHeight: 17 },
+  toolbarActions: { flexDirection: 'row', gap: 10 },
   iconBtn: {
     alignItems: 'center',
     borderRadius: Radius.pill,
-    height: 36,
+    height: 42,
     justifyContent: 'center',
-    width: 36,
+    width: 42,
   },
   condoBar: { borderBottomWidth: 1, flexGrow: 0, flexShrink: 0 },
   condoBarContent: {
     alignItems: 'center',
-    gap: 8,
+    gap: 10,
     paddingHorizontal: Spacing.three,
     paddingVertical: 10,
   },
@@ -1052,185 +1180,262 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     borderWidth: 1,
     justifyContent: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 6,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
   },
-  condoChipText: { fontFamily: Fonts.semibold, fontSize: 13, lineHeight: 17 },
+  condoChipText: { fontFamily: Fonts.semibold, fontSize: 14, lineHeight: 18 },
   messagesContent: {
     flexGrow: 1,
-    gap: 12,
+    gap: 14,
     padding: Spacing.three,
   },
   welcomeWrap: {
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     paddingHorizontal: 12,
     paddingTop: 28,
   },
-  welcomeAvatar: { borderRadius: Radius.pill, height: 84, width: 84 },
-  welcomeTitle: { fontFamily: Fonts.bold, fontSize: 19, lineHeight: 25 },
+  welcomeAvatar: { borderRadius: Radius.pill, height: 92, width: 92 },
+  welcomeTitle: { fontFamily: Fonts.bold, fontSize: 21, lineHeight: 27 },
   welcomeDesc: {
     fontFamily: Fonts.sans,
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 22,
     textAlign: 'center',
   },
-  quickList: { gap: 8, marginTop: 10, width: '100%' },
+  quickList: { gap: 10, marginTop: 12, width: '100%' },
   quickChip: {
     borderRadius: Radius.card,
     borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
   },
-  quickChipText: { fontFamily: Fonts.semibold, fontSize: 13, lineHeight: 18 },
-  msgRow: { flexDirection: 'row', gap: 8 },
+  quickChipText: { fontFamily: Fonts.semibold, fontSize: 14, lineHeight: 20 },
+  msgRow: { flexDirection: 'row', gap: 10 },
   msgRowUser: { justifyContent: 'flex-end' },
   msgRowSub: { justifyContent: 'flex-start' },
   msgAvatar: {
     borderRadius: Radius.pill,
-    height: 30,
+    height: 34,
     marginTop: 2,
-    width: 30,
+    width: 34,
   },
   msgCol: { maxWidth: '84%' },
   bubble: {
-    borderRadius: 16,
-    paddingHorizontal: 13,
-    paddingVertical: 10,
+    borderRadius: 18,
+    paddingHorizontal: 15,
+    paddingVertical: 12,
   },
   bubblePhotos: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
+    gap: 8,
     marginBottom: 8,
   },
-  bubbleThumb: { borderRadius: 8, height: 64, width: 64 },
+  bubbleThumb: { borderRadius: 10, height: 76, width: 76 },
   audioPill: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: 5,
+    gap: 6,
     marginBottom: 6,
   },
-  bubbleText: { fontFamily: Fonts.sans, fontSize: 14, lineHeight: 20 },
+  bubbleText: { fontFamily: Fonts.sans, fontSize: 15, lineHeight: 22 },
   citationList: {
     borderTopWidth: 1,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 6,
-    marginTop: 8,
-    paddingTop: 8,
+    gap: 8,
+    marginTop: 10,
+    paddingTop: 10,
   },
   citationChip: {
     alignItems: 'center',
-    borderRadius: 6,
+    borderRadius: 8,
     flexDirection: 'row',
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
+    gap: 5,
+    paddingHorizontal: 9,
+    paddingVertical: 5,
   },
-  citationText: { fontFamily: Fonts.medium, fontSize: 11, lineHeight: 15 },
+  citationText: { fontFamily: Fonts.medium, fontSize: 12, lineHeight: 16 },
   composerWrap: {
     borderTopWidth: 1,
-    gap: 8,
-    paddingHorizontal: Spacing.two,
-    paddingTop: Spacing.two,
+    gap: 10,
+    paddingHorizontal: Spacing.three,
+    paddingTop: 10,
   },
-  pendingPhotosRow: { gap: 8, paddingBottom: 4 },
+  pendingPhotosRow: { gap: 10, paddingBottom: 4, paddingTop: 4 },
   pendingPhotoWrap: { position: 'relative' },
-  pendingPhoto: { borderRadius: 10, height: 58, width: 58 },
+  pendingPhoto: { borderRadius: 12, height: 72, width: 72 },
   removePhotoBtn: {
     alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.75)',
+    backgroundColor: 'rgba(0,0,0,0.78)',
     borderRadius: Radius.pill,
-    height: 18,
+    height: 24,
     justifyContent: 'center',
     position: 'absolute',
-    right: -4,
-    top: -4,
-    width: 18,
+    right: -6,
+    top: -6,
+    width: 24,
   },
   roleTag: {
-    borderRadius: 4,
-    bottom: 2,
-    left: 2,
-    paddingHorizontal: 4,
-    paddingVertical: 1,
+    borderRadius: 5,
+    bottom: 4,
+    left: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     position: 'absolute',
   },
   roleTagText: {
     color: '#FFFFFF',
     fontFamily: Fonts.bold,
-    fontSize: 9,
-    lineHeight: 11,
+    fontSize: 10,
+    lineHeight: 13,
   },
   audioBanner: {
     alignItems: 'center',
-    borderRadius: 10,
+    borderRadius: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
   },
-  inlineRow: { alignItems: 'center', flexDirection: 'row', gap: 6 },
-  recordingBanner: {
+  audioRemoveBtn: {
     alignItems: 'center',
+    height: 32,
+    justifyContent: 'center',
+    width: 32,
+  },
+  inlineRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
+  recordingCard: {
     backgroundColor: '#FEF2F2',
     borderColor: '#FECACA',
-    borderRadius: 10,
+    borderRadius: 18,
     borderWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 10,
-    paddingVertical: 7,
+    gap: 12,
+    padding: 14,
   },
-  recordingText: {
-    color: '#B91C1C',
-    fontFamily: Fonts.semibold,
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  stopBtn: {
+  recordingHeader: {
     alignItems: 'center',
-    backgroundColor: '#DC2626',
-    borderRadius: 6,
     flexDirection: 'row',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+    gap: 10,
   },
-  stopBtnText: {
-    color: '#FFFFFF',
+  recordingDot: {
+    backgroundColor: '#DC2626',
+    borderRadius: Radius.pill,
+    height: 12,
+    width: 12,
+  },
+  recordingTitle: {
+    color: '#B91C1C',
     fontFamily: Fonts.bold,
-    fontSize: 11,
-    lineHeight: 14,
+    fontSize: 16,
+    lineHeight: 21,
   },
-  inputRow: { alignItems: 'flex-end', flexDirection: 'row', gap: 6 },
-  mediaBtn: {
+  recordingActions: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  recordingCancelBtn: {
     alignItems: 'center',
     borderRadius: Radius.pill,
-    height: 38,
-    justifyContent: 'center',
-    width: 36,
-  },
-  textInput: {
-    borderRadius: 20,
     borderWidth: 1,
-    flex: 1,
-    fontFamily: Fonts.sans,
+    flexDirection: 'row',
+    gap: 6,
+    height: 46,
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+  },
+  recordingCancelText: {
+    fontFamily: Fonts.semibold,
     fontSize: 15,
     lineHeight: 20,
-    maxHeight: 108,
-    minHeight: 38,
-    paddingBottom: Platform.OS === 'ios' ? 9 : 7,
-    paddingHorizontal: 14,
-    paddingTop: Platform.OS === 'ios' ? 9 : 7,
   },
-  sendBtn: {
+  recordingSendBtn: {
     alignItems: 'center',
     borderRadius: Radius.pill,
-    height: 38,
+    flex: 1,
+    flexDirection: 'row',
+    gap: 8,
+    height: 46,
     justifyContent: 'center',
-    width: 38,
+    paddingHorizontal: 20,
+  },
+  recordingSendText: {
+    color: '#FFFFFF',
+    fontFamily: Fonts.bold,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  composerCard: {
+    borderRadius: 20,
+    borderWidth: 1,
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingBottom: 10,
+    paddingTop: 6,
+  },
+  textInput: {
+    fontFamily: Fonts.sans,
+    fontSize: 16,
+    lineHeight: 22,
+    maxHeight: 120,
+    minHeight: 42,
+    paddingHorizontal: 4,
+    paddingVertical: Platform.OS === 'ios' ? 8 : 6,
+  },
+  composerActionsRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  mediaActionsGroup: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  mediaPillBtn: {
+    alignItems: 'center',
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
+    height: 42,
+    justifyContent: 'center',
+    paddingHorizontal: 13,
+  },
+  mediaPillText: {
+    fontFamily: Fonts.semibold,
+    fontSize: 13,
+    lineHeight: 17,
+  },
+  primaryActionsGroup: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  micIconBtn: {
+    alignItems: 'center',
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    height: 44,
+    justifyContent: 'center',
+    width: 44,
+  },
+  primaryPillBtn: {
+    alignItems: 'center',
+    borderRadius: Radius.pill,
+    flexDirection: 'row',
+    gap: 7,
+    height: 44,
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+  },
+  primaryPillText: {
+    color: '#FFFFFF',
+    fontFamily: Fonts.bold,
+    fontSize: 14,
+    lineHeight: 19,
   },
   modalRoot: { flex: 1 },
   modalHeader: {
