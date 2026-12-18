@@ -110,37 +110,58 @@ export function RealizationDraftCard({
       </View>
 
       <View style={styles.body}>
-        {cover ? (
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.photoRow}>
-            <Image
-              source={{ uri: cover, headers }}
-              style={styles.photo}
-              contentFit="cover"
-            />
-            {extras.map((uri, i) => (
-              <Image
-                key={`e-${i}`}
-                source={{ uri, headers }}
-                style={styles.photo}
-                contentFit="cover"
-              />
-            ))}
-            {befores.map((uri, i) => (
-              <View key={`b-${i}`} style={styles.beforeWrap}>
-                <Image
-                  source={{ uri, headers }}
-                  style={styles.photo}
-                  contentFit="cover"
-                />
-                <View style={styles.beforeTag}>
-                  <ThemedText style={styles.beforeTagText}>ANTES</ThemedText>
+        {cover || befores.length > 0 ? (
+          <View style={styles.photosSection}>
+            <ThemedText
+              style={[styles.photoSummary, { color: theme.textSecondary }]}>
+              {cover ? `${1 + extras.length} do Depois` : 'Sem foto do Depois'}
+              {' · '}
+              {befores.length > 0
+                ? `${befores.length} do Antes`
+                : 'Sem foto do Antes'}
+            </ThemedText>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.photoRow}>
+              {cover ? (
+                <View style={styles.photoWrap}>
+                  <Image
+                    source={{ uri: cover, headers }}
+                    style={styles.photo}
+                    contentFit="cover"
+                  />
+                  <View style={styles.afterTag}>
+                    <ThemedText style={styles.photoTagText}>CAPA</ThemedText>
+                  </View>
                 </View>
-              </View>
-            ))}
-          </ScrollView>
+              ) : null}
+              {extras.map((uri, i) => (
+                <View key={`e-${i}`} style={styles.photoWrap}>
+                  <Image
+                    source={{ uri, headers }}
+                    style={styles.photo}
+                    contentFit="cover"
+                  />
+                  <View style={styles.afterTag}>
+                    <ThemedText style={styles.photoTagText}>DEPOIS</ThemedText>
+                  </View>
+                </View>
+              ))}
+              {befores.map((uri, i) => (
+                <View key={`b-${i}`} style={styles.photoWrap}>
+                  <Image
+                    source={{ uri, headers }}
+                    style={styles.photo}
+                    contentFit="cover"
+                  />
+                  <View style={styles.beforeTag}>
+                    <ThemedText style={styles.photoTagText}>ANTES</ThemedText>
+                  </View>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
         ) : null}
 
         <View style={styles.metaRow}>
@@ -308,31 +329,48 @@ const styles = StyleSheet.create({
     gap: Spacing.two,
     padding: Spacing.three,
   },
+  photosSection: {
+    gap: 6,
+  },
+  photoSummary: {
+    fontFamily: Fonts.semibold,
+    fontSize: 12,
+    lineHeight: 16,
+  },
   photoRow: {
     gap: Spacing.two,
   },
-  photo: {
-    borderRadius: 10,
-    height: 76,
-    width: 84,
-  },
-  beforeWrap: {
+  photoWrap: {
     position: 'relative',
   },
-  beforeTag: {
-    backgroundColor: 'rgba(217, 119, 6, 0.92)',
-    borderRadius: 4,
-    bottom: 4,
-    left: 4,
-    paddingHorizontal: 5,
-    paddingVertical: 1,
+  photo: {
+    borderRadius: 10,
+    height: 82,
+    width: 90,
+  },
+  afterTag: {
+    backgroundColor: 'rgba(5, 150, 105, 0.92)',
+    borderRadius: 5,
+    bottom: 5,
+    left: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     position: 'absolute',
   },
-  beforeTagText: {
+  beforeTag: {
+    backgroundColor: 'rgba(217, 119, 6, 0.94)',
+    borderRadius: 5,
+    bottom: 5,
+    left: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    position: 'absolute',
+  },
+  photoTagText: {
     color: '#FFFFFF',
     fontFamily: Fonts.bold,
-    fontSize: 9,
-    lineHeight: 12,
+    fontSize: 10,
+    lineHeight: 13,
   },
   metaRow: {
     flexDirection: 'row',

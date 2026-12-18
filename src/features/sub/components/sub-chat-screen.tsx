@@ -7,13 +7,17 @@ import {
 import { File } from 'expo-file-system'
 import { Image } from 'expo-image'
 import {
+  ArrowLeftRight,
   BookOpen,
   Camera,
+  Check,
+  Clock,
   History,
   ImagePlus,
   Mic,
   Plus,
   Send,
+  Sparkles,
   Trash2,
   Volume2,
   X,
@@ -116,6 +120,11 @@ export function SubChatScreen() {
 
   const [text, setText] = useState('')
   const [pendingPhotos, setPendingPhotos] = useState<SubMessageAttachment[]>([])
+  const [stagedPhoto, setStagedPhoto] = useState<{
+    uri: string
+    source: 'camera' | 'library'
+    role: 'after' | 'before'
+  } | null>(null)
 
   // Audio recording
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
@@ -250,7 +259,10 @@ export function SubChatScreen() {
     }
   }
 
-  const handleAttachPhoto = async (source: 'camera' | 'library') => {
+  const handleAttachPhoto = async (
+    source: 'camera' | 'library',
+    defaultRole: 'after' | 'before' = 'after',
+  ) => {
     if (pendingPhotos.length >= 5) {
       Alert.alert('Limite atingido', 'Envie até 5 fotos por mensagem.')
       return
@@ -258,21 +270,66 @@ export function SubChatScreen() {
     try {
       const picked = await pickPhoto(source)
       if (!picked) return
-      setUploadingPhoto(true)
-      const uploaded = await uploadSubPhotoFromUri({
+      setStagedPhoto({
         uri: picked.uri,
-        condoId,
-        photoRole: 'after',
+        source,
+        role: defaultRole,
       })
-      setPendingPhotos((prev) => [...prev, uploaded])
     } catch (err) {
       Alert.alert(
         'Erro na foto',
+        err instanceof Error
+          ? err.message
+          : 'Não foi possível selecionar a foto.',
+      )
+    }
+  }
+
+  const handleConfirmStagedPhoto = async (options?: {
+    thenPickBefore?: boolean
+  }) => {
+    if (!stagedPhoto || uploadingPhoto) return
+    const current = stagedPhoto
+    setUploadingPhoto(true)
+    try {
+      const uploaded = await uploadSubPhotoFromUri({
+        uri: current.uri,
+        condoId,
+        photoRole: current.role,
+      })
+      setPendingPhotos((prev) => [...prev, uploaded])
+      setStagedPhoto(null)
+      if (options?.thenPickBefore) {
+        setTimeout(() => {
+          void handleAttachPhoto(current.source, 'before')
+        }, 260)
+      }
+    } catch (err) {
+      Alert.alert(
+        'Erro ao enviar foto',
         err instanceof Error ? err.message : 'Não foi possível anexar a foto.',
       )
     } finally {
       setUploadingPhoto(false)
     }
+  }
+
+  const promptAddBeforePhoto = () => {
+    Alert.alert(
+      'Adicionar foto do Antes',
+      'De onde você quer pegar a foto de como estava antes?',
+      [
+        {
+          text: 'Câmera',
+          onPress: () => void handleAttachPhoto('camera', 'before'),
+        },
+        {
+          text: 'Galeria de Fotos',
+          onPress: () => void handleAttachPhoto('library', 'before'),
+        },
+        { text: 'Cancelar', style: 'cancel' },
+      ],
+    )
   }
 
   const togglePhotoRole = (photoId: string) => {
@@ -844,35 +901,69 @@ export function SubChatScreen() {
               keyboardShouldPersistTaps="handled"
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.pendingPhotosRow}>
-              {pendingPhotos.map((p) => (
-                <View key={p.id} style={styles.pendingPhotoWrap}>
-                  <Image
-                    source={{ uri: p.url, headers: imageHeaders }}
-                    style={styles.pendingPhoto}
-                    contentFit="cover"
-                  />
-                  <Pressable
-                    accessibilityLabel="Remover foto"
-                    hitSlop={8}
-                    onPress={() => removePendingPhoto(p.id)}
-                    style={styles.removePhotoBtn}>
-                    <X color="#FFFFFF" size={14} />
-                  </Pressable>
-                  <Pressable
-                    onPress={() => togglePhotoRole(p.id)}
-                    style={[
-                      styles.roleTag,
-                      {
-                        backgroundColor:
-                          p.photoRole === 'before' ? '#D97706' : '#10B981',
-                      },
-                    ]}>
-                    <ThemedText style={styles.roleTagText}>
-                      {p.photoRole === 'before' ? 'ANTES' : 'DEPOIS'}
-                    </ThemedText>
-                  </Pressable>
-                </View>
-              ))}
+              {pendingPhotos.map((p) => {
+                const isBefore = p.photoRole === 'before'
+                return (
+                  <View key={p.id} style={styles.pendingPhotoCard}>
+                    <View style={styles.pendingPhotoWrap}>
+                      <Image
+                        source={{ uri: p.url, headers: imageHeaders }}
+                        style={styles.pendingPhoto}
+                        contentFit="cover"
+                      />
+                      <Pressable
+                        accessibilityLabel="Remover foto"
+                        hitSlop={8}
+                        onPress={() => removePendingPhoto(p.id)}
+                        style={styles.removePhotoBtn}>
+                        <X color="#FFFFFF" size={14} />
+                      </Pressable>
+                    </View>
+                    <Pressable
+                      accessibilityLabel="Alternar foto entre Depois e Antes"
+                      onPress={() => togglePhotoRole(p.id)}
+                      style={[
+                        styles.roleSwitchPill,
+                        {
+                          backgroundColor: isBefore ? '#FEF3C7' : '#D1FAE5',
+                          borderColor: isBefore ? '#F59E0B' : '#10B981',
+                        },
+                      ]}>
+                      <ThemedText
+                        style={[
+                          styles.roleSwitchText,
+                          { color: isBefore ? '#B45309' : '#047857' },
+                        ]}>
+                        {isBefore ? 'Antes' : 'Depois'}
+                      </ThemedText>
+                      <ArrowLeftRight
+                        color={isBefore ? '#B45309' : '#047857'}
+                        size={11}
+                      />
+                    </Pressable>
+                  </View>
+                )
+              })}
+
+              {!pendingPhotos.some((p) => p.photoRole === 'before') &&
+              pendingPhotos.length < 5 ? (
+                <Pressable
+                  accessibilityLabel="Adicionar foto do Antes"
+                  disabled={sending || uploadingPhoto}
+                  onPress={promptAddBeforePhoto}
+                  style={[
+                    styles.addBeforeCard,
+                    {
+                      borderColor: '#F59E0B',
+                      backgroundColor: '#FFFBEB',
+                    },
+                  ]}>
+                  <Clock color="#D97706" size={20} />
+                  <ThemedText style={styles.addBeforeText}>
+                    + Foto do{'\n'}Antes
+                  </ThemedText>
+                </Pressable>
+              ) : null}
             </ScrollView>
           ) : null}
 
@@ -1059,6 +1150,239 @@ export function SubChatScreen() {
           )}
         </View>
       </View>
+
+      {/* Photo Role Classification Modal */}
+      <Modal
+        visible={stagedPhoto !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => {
+          if (!uploadingPhoto) setStagedPhoto(null)
+        }}>
+        <View style={styles.photoModalBackdrop}>
+          <View
+            style={[
+              styles.photoModalSheet,
+              {
+                backgroundColor: theme.surface,
+                paddingBottom: Math.max(insets.bottom + 12, 24),
+              },
+            ]}>
+            <View style={styles.photoModalHeader}>
+              <ThemedText style={styles.photoModalTitle}>
+                Esta foto é de qual momento?
+              </ThemedText>
+              <Pressable
+                accessibilityLabel="Fechar"
+                disabled={uploadingPhoto}
+                hitSlop={10}
+                onPress={() => setStagedPhoto(null)}
+                style={[
+                  styles.photoModalCloseBtn,
+                  { backgroundColor: theme.backgroundElement },
+                ]}>
+                <X color={theme.text} size={20} />
+              </Pressable>
+            </View>
+
+            {stagedPhoto ? (
+              <View style={styles.photoModalPreviewWrap}>
+                <Image
+                  source={{ uri: stagedPhoto.uri }}
+                  style={styles.photoModalPreview}
+                  contentFit="cover"
+                />
+                <View
+                  style={[
+                    styles.photoModalBadge,
+                    {
+                      backgroundColor:
+                        stagedPhoto.role === 'before' ? '#D97706' : '#059669',
+                    },
+                  ]}>
+                  <ThemedText style={styles.photoModalBadgeText}>
+                    {stagedPhoto.role === 'before'
+                      ? 'FOTO DO ANTES'
+                      : 'FOTO DA REALIZAÇÃO (DEPOIS)'}
+                  </ThemedText>
+                </View>
+              </View>
+            ) : null}
+
+            <View style={styles.photoRoleOptions}>
+              <Pressable
+                disabled={uploadingPhoto}
+                onPress={() =>
+                  setStagedPhoto((prev) =>
+                    prev ? { ...prev, role: 'after' } : prev,
+                  )
+                }
+                style={[
+                  styles.photoRoleOption,
+                  {
+                    borderColor:
+                      stagedPhoto?.role === 'after'
+                        ? theme.primary
+                        : theme.border,
+                    backgroundColor:
+                      stagedPhoto?.role === 'after'
+                        ? theme.primaryMuted
+                        : theme.background,
+                  },
+                ]}>
+                <View
+                  style={[
+                    styles.photoRoleIconWrap,
+                    {
+                      backgroundColor:
+                        stagedPhoto?.role === 'after'
+                          ? theme.primary
+                          : theme.backgroundElement,
+                    },
+                  ]}>
+                  <Sparkles
+                    color={
+                      stagedPhoto?.role === 'after' ? '#FFFFFF' : theme.text
+                    }
+                    size={20}
+                  />
+                </View>
+                <View style={styles.flex}>
+                  <ThemedText style={styles.photoRoleOptionTitle}>
+                    Foto da Realização (Depois)
+                  </ThemedText>
+                  <ThemedText
+                    style={[
+                      styles.photoRoleOptionDesc,
+                      { color: theme.textSecondary },
+                    ]}>
+                    Serviço concluído ou foto principal da melhoria
+                  </ThemedText>
+                </View>
+                {stagedPhoto?.role === 'after' ? (
+                  <View
+                    style={[
+                      styles.photoRoleCheck,
+                      { backgroundColor: theme.primary },
+                    ]}>
+                    <Check color="#FFFFFF" size={14} />
+                  </View>
+                ) : null}
+              </Pressable>
+
+              <Pressable
+                disabled={uploadingPhoto}
+                onPress={() =>
+                  setStagedPhoto((prev) =>
+                    prev ? { ...prev, role: 'before' } : prev,
+                  )
+                }
+                style={[
+                  styles.photoRoleOption,
+                  {
+                    borderColor:
+                      stagedPhoto?.role === 'before' ? '#D97706' : theme.border,
+                    backgroundColor:
+                      stagedPhoto?.role === 'before'
+                        ? '#FFFBEB'
+                        : theme.background,
+                  },
+                ]}>
+                <View
+                  style={[
+                    styles.photoRoleIconWrap,
+                    {
+                      backgroundColor:
+                        stagedPhoto?.role === 'before'
+                          ? '#D97706'
+                          : theme.backgroundElement,
+                    },
+                  ]}>
+                  <Clock
+                    color={
+                      stagedPhoto?.role === 'before' ? '#FFFFFF' : theme.text
+                    }
+                    size={20}
+                  />
+                </View>
+                <View style={styles.flex}>
+                  <ThemedText style={styles.photoRoleOptionTitle}>
+                    Foto do Antes
+                  </ThemedText>
+                  <ThemedText
+                    style={[
+                      styles.photoRoleOptionDesc,
+                      { color: theme.textSecondary },
+                    ]}>
+                    Como o local estava antes do serviço
+                  </ThemedText>
+                </View>
+                {stagedPhoto?.role === 'before' ? (
+                  <View
+                    style={[
+                      styles.photoRoleCheck,
+                      { backgroundColor: '#D97706' },
+                    ]}>
+                    <Check color="#FFFFFF" size={14} />
+                  </View>
+                ) : null}
+              </Pressable>
+            </View>
+
+            <View style={styles.photoModalActions}>
+              <Pressable
+                disabled={uploadingPhoto}
+                onPress={() => void handleConfirmStagedPhoto()}
+                style={[
+                  styles.photoModalConfirmBtn,
+                  {
+                    backgroundColor:
+                      stagedPhoto?.role === 'before'
+                        ? '#D97706'
+                        : theme.primary,
+                    opacity: uploadingPhoto ? 0.65 : 1,
+                  },
+                ]}>
+                {uploadingPhoto ? (
+                  <ActivityIndicator color="#FFFFFF" size="small" />
+                ) : (
+                  <Check color="#FFFFFF" size={19} />
+                )}
+                <ThemedText style={styles.photoModalConfirmText}>
+                  {uploadingPhoto
+                    ? 'Enviando foto...'
+                    : stagedPhoto?.role === 'before'
+                      ? 'Adicionar como Foto do Antes'
+                      : 'Adicionar como Foto do Depois'}
+                </ThemedText>
+              </Pressable>
+
+              {stagedPhoto?.role === 'after' &&
+              !pendingPhotos.some((p) => p.photoRole === 'before') &&
+              pendingPhotos.length < 4 ? (
+                <Pressable
+                  disabled={uploadingPhoto}
+                  onPress={() =>
+                    void handleConfirmStagedPhoto({ thenPickBefore: true })
+                  }
+                  style={[
+                    styles.photoModalSecondaryBtn,
+                    {
+                      borderColor: '#D97706',
+                      backgroundColor: '#FFFBEB',
+                      opacity: uploadingPhoto ? 0.6 : 1,
+                    },
+                  ]}>
+                  <Clock color="#B45309" size={18} />
+                  <ThemedText style={styles.photoModalSecondaryText}>
+                    Salvar e também enviar foto do Antes
+                  </ThemedText>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+        </View>
+      </Modal>
 
       {/* Conversations History Modal */}
       <Modal
@@ -1263,9 +1587,19 @@ const styles = StyleSheet.create({
     paddingHorizontal: Spacing.three,
     paddingTop: 10,
   },
-  pendingPhotosRow: { gap: 10, paddingBottom: 4, paddingTop: 4 },
+  pendingPhotosRow: {
+    alignItems: 'flex-start',
+    gap: 10,
+    paddingBottom: 4,
+    paddingTop: 4,
+  },
+  pendingPhotoCard: {
+    alignItems: 'center',
+    gap: 5,
+    width: 78,
+  },
   pendingPhotoWrap: { position: 'relative' },
-  pendingPhoto: { borderRadius: 12, height: 72, width: 72 },
+  pendingPhoto: { borderRadius: 12, height: 74, width: 74 },
   removePhotoBtn: {
     alignItems: 'center',
     backgroundColor: 'rgba(0,0,0,0.78)',
@@ -1277,19 +1611,164 @@ const styles = StyleSheet.create({
     top: -6,
     width: 24,
   },
-  roleTag: {
-    borderRadius: 5,
-    bottom: 4,
-    left: 4,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    position: 'absolute',
+  roleSwitchPill: {
+    alignItems: 'center',
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    flexDirection: 'row',
+    gap: 4,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    width: '100%',
   },
-  roleTagText: {
+  roleSwitchText: {
+    fontFamily: Fonts.bold,
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  addBeforeCard: {
+    alignItems: 'center',
+    borderRadius: 12,
+    borderStyle: 'dashed',
+    borderWidth: 1.5,
+    gap: 4,
+    height: 74,
+    justifyContent: 'center',
+    paddingHorizontal: 8,
+    width: 82,
+  },
+  addBeforeText: {
+    color: '#B45309',
+    fontFamily: Fonts.bold,
+    fontSize: 11,
+    lineHeight: 14,
+    textAlign: 'center',
+  },
+  photoModalBackdrop: {
+    backgroundColor: 'rgba(15, 23, 42, 0.58)',
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  photoModalSheet: {
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    gap: 14,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+  },
+  photoModalHeader: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  photoModalTitle: {
+    flex: 1,
+    fontFamily: Fonts.bold,
+    fontSize: 18,
+    lineHeight: 24,
+  },
+  photoModalCloseBtn: {
+    alignItems: 'center',
+    borderRadius: Radius.pill,
+    height: 36,
+    justifyContent: 'center',
+    width: 36,
+  },
+  photoModalPreviewWrap: {
+    borderRadius: 16,
+    overflow: 'hidden',
+    position: 'relative',
+  },
+  photoModalPreview: {
+    height: 190,
+    width: '100%',
+  },
+  photoModalBadge: {
+    borderRadius: Radius.pill,
+    left: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    position: 'absolute',
+    top: 12,
+  },
+  photoModalBadgeText: {
     color: '#FFFFFF',
     fontFamily: Fonts.bold,
-    fontSize: 10,
-    lineHeight: 13,
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  photoRoleOptions: {
+    gap: 10,
+  },
+  photoRoleOption: {
+    alignItems: 'center',
+    borderRadius: 16,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    gap: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+  },
+  photoRoleIconWrap: {
+    alignItems: 'center',
+    borderRadius: Radius.pill,
+    height: 40,
+    justifyContent: 'center',
+    width: 40,
+  },
+  photoRoleOptionTitle: {
+    fontFamily: Fonts.bold,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  photoRoleOptionDesc: {
+    fontFamily: Fonts.sans,
+    fontSize: 13,
+    lineHeight: 17,
+  },
+  photoRoleCheck: {
+    alignItems: 'center',
+    borderRadius: Radius.pill,
+    height: 24,
+    justifyContent: 'center',
+    width: 24,
+  },
+  photoModalActions: {
+    gap: 10,
+    marginTop: 2,
+  },
+  photoModalConfirmBtn: {
+    alignItems: 'center',
+    borderRadius: Radius.pill,
+    flexDirection: 'row',
+    gap: 8,
+    height: 50,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+  photoModalConfirmText: {
+    color: '#FFFFFF',
+    fontFamily: Fonts.bold,
+    fontSize: 15,
+    lineHeight: 20,
+  },
+  photoModalSecondaryBtn: {
+    alignItems: 'center',
+    borderRadius: Radius.pill,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    gap: 8,
+    height: 46,
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  photoModalSecondaryText: {
+    color: '#B45309',
+    fontFamily: Fonts.bold,
+    fontSize: 14,
+    lineHeight: 19,
   },
   audioBanner: {
     alignItems: 'center',
