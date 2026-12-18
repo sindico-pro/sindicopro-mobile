@@ -46,6 +46,7 @@ export default function AppLayout() {
         <Stack.Screen name="inventory/places/[placeId]/index" options={{ title: 'Vistorias' }} />
         <Stack.Screen name="inventory/places/[placeId]/new" options={{ title: 'Nova vistoria' }} />
         <Stack.Screen name="inventory/inspections/[id]" options={{ title: 'Vistoria' }} />
+        <Stack.Screen name="sub/index" options={{ title: 'Sub · SubSíndico IA' }} />
       </Stack>
     </CondoProvider>
   )

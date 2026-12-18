@@ -26,6 +26,7 @@ import { Fonts, Radius, Spacing } from '@/constants/theme'
 import { useSession } from '@/features/auth/session/session-provider'
 import { useSelectedCondo } from '@/features/condo/use-selected-condo'
 import { useHome } from '@/features/home/use-home'
+import { SubEntryCard } from '@/features/sub/components/sub-entry-card'
 import { formatWhen } from '@/lib/format-date'
 import { errorMessage } from '@/lib/graphql/errors'
 import { useTheme } from '@/hooks/use-theme'
@@ -124,6 +125,7 @@ export function HomeScreen() {
         ) : null}
         {data ? (
           <View style={styles.sections}>
+            <SubEntryCard />
             {operationCards.length ? (
               <Section title="Operação do dia">
                 <SummaryGrid cards={operationCards} group="Operação" />

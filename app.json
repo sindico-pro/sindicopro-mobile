@@ -47,6 +47,12 @@
           "cameraPermission": "O SíndicoPro usa a câmera para fotografar tarefas, ocorrências, realizações, vistorias e encomendas.",
           "photosPermission": "O SíndicoPro acessa suas fotos para anexar a tarefas, ocorrências, realizações, vistorias e encomendas."
         }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "O SíndicoPro usa o microfone para você enviar mensagens de voz ao assistente SUB."
+        }
       ]
     ],
     "experiments": {
