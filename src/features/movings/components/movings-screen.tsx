@@ -1,18 +1,22 @@
 import { useRouter } from 'expo-router'
 import {
+  AlertTriangle,
   ArrowDownLeft,
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
   Clock3,
   FileText,
+  QrCode,
   Search,
   Share2,
   Truck,
+  Users,
   X,
 } from 'lucide-react-native'
 import { useDeferredValue, useMemo, useState } from 'react'
 import {
+  Alert,
   Pressable,
   RefreshControl,
   SectionList,
@@ -33,10 +37,11 @@ import { TextField } from '@/components/ui/text-field'
 import { Radius, Spacing } from '@/constants/theme'
 import { useSession } from '@/features/auth/session/session-provider'
 import { useSelectedCondo } from '@/features/condo/use-selected-condo'
-import type {
-  MovingListItem,
-  MovingStatusFilter,
-  MovingTypeFilter,
+import {
+  movingsApi,
+  type MovingListItem,
+  type MovingStatusFilter,
+  type MovingTypeFilter,
 } from '@/features/movings/api/movings-api'
 import {
   computeMovingRange,
@@ -46,15 +51,20 @@ import {
   type MovingWindow,
 } from '@/features/movings/moving-format'
 import { useMovings } from '@/features/movings/use-movings'
+import { QrScannerModal } from '@/features/patrol/components/qr-scanner-modal'
 import { useTheme } from '@/hooks/use-theme'
 import { getWebUrl } from '@/lib/env'
 import { formatWhen } from '@/lib/format-date'
 import { errorMessage } from '@/lib/graphql/errors'
 
 const statusBadge: Record<string, { label: string; tone: BadgeTone }> = {
+  PENDING_APPROVAL: { label: 'Aguardando aprov.', tone: 'warning' },
   SCHEDULED: { label: 'Agendada', tone: 'warning' },
+  IN_PROGRESS: { label: 'Em andamento', tone: 'success' },
   COMPLETED: { label: 'Concluída', tone: 'success' },
   CANCELLED: { label: 'Cancelada', tone: 'neutral' },
+  REJECTED: { label: 'Recusada', tone: 'danger' },
+  NO_SHOW: { label: 'Não compareceu', tone: 'warning' },
 }
 
 export function MovingsScreen() {
@@ -69,9 +79,13 @@ export function MovingsScreen() {
   const [status, setStatus] = useState<MovingStatusFilter>('SCHEDULED')
   const [movingType, setMovingType] = useState<MovingTypeFilter>('ALL')
   const [search, setSearch] = useState('')
+  const [qrOpen, setQrOpen] = useState(false)
   const deferredSearch = useDeferredValue(search)
 
-  const range = useMemo(() => computeMovingRange(window, monthOffset), [window, monthOffset])
+  const range = useMemo(
+    () => computeMovingRange(window, monthOffset),
+    [window, monthOffset],
+  )
   const list = useMovings(user?.id ?? null, condoId, {
     status,
     movingType,
@@ -80,7 +94,10 @@ export function MovingsScreen() {
     search: deferredSearch,
   })
 
-  const sections = useMemo(() => groupMovingsByDay(list.data?.items ?? []), [list.data?.items])
+  const sections = useMemo(
+    () => groupMovingsByDay(list.data?.items ?? []),
+    [list.data?.items],
+  )
   const counts = list.data?.counts
   const nextBlackout = list.data?.upcomingBlackouts[0] ?? null
 
@@ -94,6 +111,59 @@ export function MovingsScreen() {
     })
   }
 
+  async function handleQrScanned(code: string) {
+    setQrOpen(false)
+    try {
+      const found = await movingsApi.lookupByCode(code)
+      router.push({ pathname: '/movings/[id]', params: { id: found.id } })
+    } catch (caught) {
+      Alert.alert(
+        'Passe não encontrado',
+        errorMessage(caught) || 'Verifique o protocolo ou QR Code do morador.',
+      )
+    }
+  }
+
+  const filterOptions = useMemo(() => {
+    const base: {
+      value: MovingStatusFilter
+      label: string
+      count?: number
+    }[] = [
+      {
+        value: 'SCHEDULED',
+        label: 'Ativas',
+        count: counts ? counts.scheduled + counts.inProgress : undefined,
+      },
+    ]
+
+    if (counts && counts.pendingApproval > 0) {
+      base.push({
+        value: 'PENDING_APPROVAL',
+        label: 'Pendentes',
+        count: counts.pendingApproval,
+      })
+    }
+
+    base.push(
+      { value: 'COMPLETED', label: 'Concluídas', count: counts?.completed },
+      { value: 'CANCELLED', label: 'Canceladas', count: counts?.cancelled },
+      {
+        value: 'ALL',
+        label: 'Todas',
+        count: counts
+          ? counts.scheduled +
+            counts.inProgress +
+            counts.pendingApproval +
+            counts.completed +
+            counts.cancelled
+          : undefined,
+      },
+    )
+
+    return base
+  }, [counts])
+
   return (
     <Screen edges={['left', 'right']}>
       <CondoChipBar />
@@ -103,8 +173,11 @@ export function MovingsScreen() {
             {(
               [
                 { value: 'UPCOMING', label: 'Próximas' },
-                { value: 'TODAY', label: counts ? `Hoje (${counts.today})` : 'Hoje' },
-                { value: 'MONTH', label: 'Por mês' },
+                {
+                  value: 'TODAY',
+                  label: counts ? `Hoje (${counts.today})` : 'Hoje',
+                },
+                { value: 'MONTH', label: 'Mês' },
               ] as const
             ).map((option) => {
               const selected = window === option.value
@@ -117,7 +190,9 @@ export function MovingsScreen() {
                   style={[
                     styles.windowChip,
                     {
-                      backgroundColor: selected ? theme.secondary : theme.surface,
+                      backgroundColor: selected
+                        ? theme.secondary
+                        : theme.surface,
                       borderColor: selected ? theme.secondary : theme.border,
                     },
                   ]}>
@@ -130,24 +205,44 @@ export function MovingsScreen() {
               )
             })}
           </View>
-          {condoId ? (
+
+          <View style={styles.topActions}>
             <Pressable
-              accessibilityLabel="Compartilhar link de agendamento"
+              accessibilityLabel="Ler QR Code do passe de mudança"
               accessibilityRole="button"
-              onPress={() => void sharePublicLink()}
+              onPress={() => setQrOpen(true)}
               style={({ pressed }) => [
-                styles.shareButton,
+                styles.iconActionBtn,
                 {
-                  backgroundColor: theme.primaryMuted,
+                  backgroundColor: theme.surface,
+                  borderColor: theme.border,
                   opacity: pressed ? 0.75 : 1,
                 },
               ]}>
-              <Share2 color={theme.primary} size={16} />
-              <ThemedText style={{ color: theme.primaryText }} type="smallBold">
-                Link
-              </ThemedText>
+              <QrCode color={theme.primary} size={16} />
             </Pressable>
-          ) : null}
+
+            {condoId ? (
+              <Pressable
+                accessibilityLabel="Compartilhar link de agendamento"
+                accessibilityRole="button"
+                onPress={() => void sharePublicLink()}
+                style={({ pressed }) => [
+                  styles.shareButton,
+                  {
+                    backgroundColor: theme.primaryMuted,
+                    opacity: pressed ? 0.75 : 1,
+                  },
+                ]}>
+                <Share2 color={theme.primary} size={15} />
+                <ThemedText
+                  style={{ color: theme.primaryText }}
+                  type="smallBold">
+                  Link
+                </ThemedText>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
 
         {window === 'MONTH' ? (
@@ -183,7 +278,7 @@ export function MovingsScreen() {
             label="Buscar mudança"
             leading={<Search color={theme.textSecondary} size={18} />}
             onChangeText={setSearch}
-            placeholder="Morador, bloco ou unidade"
+            placeholder="Morador, protocolo, placa ou unidade"
             value={search}
           />
           {search ? (
@@ -200,16 +295,7 @@ export function MovingsScreen() {
 
         <FilterChips
           onChange={setStatus}
-          options={[
-            { value: 'SCHEDULED', label: 'Agendadas', count: counts?.scheduled },
-            { value: 'COMPLETED', label: 'Concluídas', count: counts?.completed },
-            { value: 'CANCELLED', label: 'Canceladas', count: counts?.cancelled },
-            {
-              value: 'ALL',
-              label: 'Todas',
-              count: counts ? counts.scheduled + counts.completed + counts.cancelled : undefined,
-            },
-          ]}
+          options={filterOptions}
           value={status}
         />
 
@@ -231,12 +317,16 @@ export function MovingsScreen() {
                 style={[
                   styles.typePill,
                   {
-                    backgroundColor: selected ? theme.primaryMuted : 'transparent',
+                    backgroundColor: selected
+                      ? theme.primaryMuted
+                      : 'transparent',
                     borderColor: selected ? theme.primary : theme.border,
                   },
                 ]}>
                 <ThemedText
-                  style={{ color: selected ? theme.primaryText : theme.textSecondary }}
+                  style={{
+                    color: selected ? theme.primaryText : theme.textSecondary,
+                  }}
                   type="smallBold">
                   {option.label}
                 </ThemedText>
@@ -246,6 +336,13 @@ export function MovingsScreen() {
         </View>
       </View>
 
+      {counts && counts.inProgress > 0 ? (
+        <Banner
+          message={`${counts.inProgress} ${counts.inProgress === 1 ? 'mudança em andamento agora' : 'mudanças em andamento agora'} — toque no card para vistoria e check-out.`}
+          tone="success"
+        />
+      ) : null}
+
       {nextBlackout ? (
         <Banner
           message={`Bloqueio próximo: ${MOVING_BLACKOUT_LABELS[nextBlackout.reason] ?? nextBlackout.reason} (${formatWhen(nextBlackout.startsAt) ?? ''})${nextBlackout.note ? ` · ${nextBlackout.note}` : ''}`}
@@ -253,18 +350,27 @@ export function MovingsScreen() {
         />
       ) : null}
 
-      {condo.loading || (condo.selected && list.isPending) ? <StateView loading /> : null}
-      {!condo.loading && condo.error ? <StateView error={condo.error} onRetry={condo.retry} /> : null}
+      {condo.loading || (condo.selected && list.isPending) ? (
+        <StateView loading />
+      ) : null}
+      {!condo.loading && condo.error ? (
+        <StateView error={condo.error} onRetry={condo.retry} />
+      ) : null}
       {!condo.loading && !condo.error && !condo.selected ? (
         <StateView empty="Escolha um condomínio para acompanhar as mudanças." />
       ) : null}
       {condo.selected && list.error ? (
-        <StateView error={errorMessage(list.error)} onRetry={() => void list.refetch()} />
+        <StateView
+          error={errorMessage(list.error)}
+          onRetry={() => void list.refetch()}
+        />
       ) : null}
 
       {list.data ? (
         <SectionList
-          contentContainerStyle={sections.length === 0 ? styles.empty : styles.list}
+          contentContainerStyle={
+            sections.length === 0 ? styles.empty : styles.list
+          }
           keyExtractor={(item) => item.id}
           ListEmptyComponent={
             <StateView
@@ -282,11 +388,19 @@ export function MovingsScreen() {
           renderItem={({ item }) => (
             <MovingRow
               item={item}
-              onPress={() => router.push({ pathname: '/movings/[id]', params: { id: item.id } })}
+              onPress={() =>
+                router.push({
+                  pathname: '/movings/[id]',
+                  params: { id: item.id },
+                })
+              }
             />
           )}
           renderSectionHeader={({ section }) => (
-            <ThemedText style={styles.sectionTitle} themeColor="textSecondary" type="smallBold">
+            <ThemedText
+              style={styles.sectionTitle}
+              themeColor="textSecondary"
+              type="smallBold">
               {section.title}
             </ThemedText>
           )}
@@ -294,16 +408,38 @@ export function MovingsScreen() {
           stickySectionHeadersEnabled={false}
         />
       ) : null}
+
+      <QrScannerModal
+        visible={qrOpen}
+        onClose={() => setQrOpen(false)}
+        onScanned={(code) => void handleQrScanned(code)}
+      />
     </Screen>
   )
 }
 
-function MovingRow({ item, onPress }: { item: MovingListItem; onPress: () => void }) {
+function MovingRow({
+  item,
+  onPress,
+}: {
+  item: MovingListItem
+  onPress: () => void
+}) {
   const theme = useTheme()
-  const badge = statusBadge[item.status] ?? { label: item.status, tone: 'neutral' as const }
+  const badge = statusBadge[item.status] ?? {
+    label: item.status,
+    tone: 'neutral' as const,
+  }
   const isEntry = item.movingType === 'IN'
   const TypeIcon = isEntry ? ArrowDownLeft : ArrowUpRight
-  const location = [item.blockName, item.unityName ? `Unid. ${item.unityName}` : null]
+  const location = [
+    item.blockName,
+    item.unityName ? `${item.unityLabel} ${item.unityName}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  const carrierSummary = [item.carrierName, item.vehiclePlate]
     .filter(Boolean)
     .join(' · ')
 
@@ -313,16 +449,28 @@ function MovingRow({ item, onPress }: { item: MovingListItem; onPress: () => voi
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
-      <Card style={styles.card}>
+      <Card
+        style={[
+          styles.card,
+          item.status === 'IN_PROGRESS'
+            ? { borderColor: theme.primary, borderWidth: 1.5 }
+            : undefined,
+        ]}>
         <View style={styles.cardTop}>
           <View style={styles.timeRow}>
             <Clock3 color={theme.primary} size={16} />
             <ThemedText type="smallBold">
               {formatMovingTimeRange(item.scheduledAt, item.endsAt)}
             </ThemedText>
+            {item.protocol ? (
+              <ThemedText themeColor="textSecondary" type="small">
+                · {item.protocol}
+              </ThemedText>
+            ) : null}
           </View>
           <Badge label={badge.label} tone={badge.tone} />
         </View>
+
         <View style={styles.cardBody}>
           <ThemedText type="smallBold">{item.personName}</ThemedText>
           {location ? (
@@ -330,20 +478,55 @@ function MovingRow({ item, onPress }: { item: MovingListItem; onPress: () => voi
               {location}
             </ThemedText>
           ) : null}
-        </View>
-        <View style={styles.cardFooter}>
-          <View style={[styles.typeTag, { backgroundColor: theme.backgroundElement }]}>
-            <TypeIcon color={isEntry ? theme.primary : theme.secondary} size={14} />
-            <ThemedText type="smallBold">{isEntry ? 'Entrada' : 'Saída'}</ThemedText>
-          </View>
-          {item.hasNotes ? (
-            <View style={styles.notesTag}>
-              <FileText color={theme.textSecondary} size={14} />
-              <ThemedText themeColor="textSecondary" type="small">
-                Com observação
-              </ThemedText>
-            </View>
+          {carrierSummary ? (
+            <ThemedText themeColor="textSecondary" type="small">
+              {carrierSummary}
+              {item.crewCount > 0 ? ` · ${item.crewCount} ajudante(s)` : ''}
+            </ThemedText>
           ) : null}
+        </View>
+
+        <View style={styles.cardFooter}>
+          <View
+            style={[
+              styles.typeTag,
+              { backgroundColor: theme.backgroundElement },
+            ]}>
+            <TypeIcon
+              color={isEntry ? theme.primary : theme.secondary}
+              size={14}
+            />
+            <ThemedText type="smallBold">
+              {isEntry ? 'Entrada' : 'Saída'}
+            </ThemedText>
+          </View>
+
+          <View style={styles.footerBadges}>
+            {item.damageReported ? (
+              <View style={styles.notesTag}>
+                <AlertTriangle color={theme.danger} size={14} />
+                <ThemedText style={{ color: theme.danger }} type="smallBold">
+                  Avaria
+                </ThemedText>
+              </View>
+            ) : null}
+            {item.crewCount > 0 && !carrierSummary ? (
+              <View style={styles.notesTag}>
+                <Users color={theme.textSecondary} size={14} />
+                <ThemedText themeColor="textSecondary" type="small">
+                  {item.crewCount}
+                </ThemedText>
+              </View>
+            ) : null}
+            {item.hasNotes ? (
+              <View style={styles.notesTag}>
+                <FileText color={theme.textSecondary} size={14} />
+                <ThemedText themeColor="textSecondary" type="small">
+                  Obs.
+                </ThemedText>
+              </View>
+            ) : null}
+          </View>
         </View>
       </Card>
     </Pressable>
@@ -373,6 +556,19 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     paddingHorizontal: Spacing.three,
     paddingVertical: 6,
+  },
+  topActions: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.one,
+  },
+  iconActionBtn: {
+    alignItems: 'center',
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    height: 32,
+    justifyContent: 'center',
+    width: 34,
   },
   shareButton: {
     alignItems: 'center',
@@ -441,10 +637,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: Spacing.one,
   },
   timeRow: {
     alignItems: 'center',
     flexDirection: 'row',
+    flexShrink: 1,
     gap: Spacing.one,
   },
   cardBody: {
@@ -455,6 +653,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: Spacing.two,
     justifyContent: 'space-between',
+  },
+  footerBadges: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: Spacing.two,
   },
   typeTag: {
     alignItems: 'center',
@@ -467,6 +670,6 @@ const styles = StyleSheet.create({
   notesTag: {
     alignItems: 'center',
     flexDirection: 'row',
-    gap: Spacing.one,
+    gap: Spacing.half,
   },
 })

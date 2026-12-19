@@ -138,6 +138,10 @@ export type MobileDerivePackageInput = {
 export type MobileMovingStatus =
   | 'CANCELLED'
   | 'COMPLETED'
+  | 'IN_PROGRESS'
+  | 'NO_SHOW'
+  | 'PENDING_APPROVAL'
+  | 'REJECTED'
   | 'SCHEDULED';
 
 export type MobileMovingType =
@@ -203,6 +207,12 @@ export type MobileUpdateInventoryInspectionItemInput = {
   observation?: string | null | undefined;
   observedQuantity?: number | null | undefined;
   result: InventoryInspectionResult;
+};
+
+export type MovingCrewMemberInput = {
+  checked?: boolean | null | undefined;
+  document?: string | null | undefined;
+  name: string;
 };
 
 export type PatrolIncidentPhotoInput = {
@@ -350,22 +360,77 @@ export type MobileMovingsQueryVariables = Exact<{
 }>;
 
 
-export type MobileMovingsQuery = { mobileMovings: { canUpdate: boolean, items: Array<{ id: string, condoId: string, blockId: string | null, unityId: string | null, blockName: string | null, unityName: string | null, personName: string, personPhone: string, movingType: MobileMovingType, status: MobileMovingStatus, scheduledAt: string, endsAt: string, durationMinutes: number, hasNotes: boolean }>, counts: { today: number, scheduled: number, completed: number, cancelled: number }, upcomingBlackouts: Array<{ id: string, reason: string, note: string | null, startsAt: string, endsAt: string }> } };
+export type MobileMovingsQuery = { mobileMovings: { canUpdate: boolean, items: Array<{ id: string, condoId: string, protocol: string | null, blockId: string | null, unityId: string | null, blockName: string | null, unityName: string | null, blockLabel: string, unityLabel: string, personName: string, personPhone: string, movingType: MobileMovingType, status: MobileMovingStatus, scheduledAt: string, endsAt: string, durationMinutes: number, hasNotes: boolean, carrierName: string | null, vehiclePlate: string | null, crewCount: number, damageReported: boolean }>, counts: { today: number, scheduled: number, completed: number, cancelled: number, inProgress: number, pendingApproval: number }, upcomingBlackouts: Array<{ id: string, reason: string, note: string | null, startsAt: string, endsAt: string }> } };
 
 export type MobileMovingQueryVariables = Exact<{
   id: string;
 }>;
 
 
-export type MobileMovingQuery = { mobileMoving: { id: string, condoId: string, blockId: string | null, unityId: string | null, blockName: string | null, unityName: string | null, personName: string, personEmail: string, personPhone: string, whoAreYou: string, movingType: MobileMovingType, status: MobileMovingStatus, scheduledAt: string, endsAt: string, durationMinutes: number, notes: string | null, createdAt: string, canUpdate: boolean } };
+export type MobileMovingQuery = { mobileMoving: { id: string, condoId: string, protocol: string | null, blockId: string | null, unityId: string | null, blockName: string | null, unityName: string | null, blockLabel: string, unityLabel: string, personName: string, personEmail: string, personPhone: string, whoAreYou: string, movingType: MobileMovingType, status: MobileMovingStatus, scheduledAt: string, endsAt: string, durationMinutes: number, notes: string | null, internalNotes: string | null, carrierName: string | null, vehiclePlate: string | null, termsAcceptedAt: string | null, checkedInAt: string | null, elevatorProtected: boolean | null, crewVerified: boolean | null, checkedOutAt: string | null, completionNotes: string | null, damageReported: boolean, damageNotes: string | null, linkedOccurrenceId: string | null, cancelReason: string | null, rejectionReason: string | null, createdAt: string, canUpdate: boolean, canCreateOccurrence: boolean, crewMembers: Array<{ name: string, document: string | null, checked: boolean }>, photos: Array<{ id: string, stage: string, url: string, thumbUrl: string, caption: string | null, createdAt: string }>, events: Array<{ id: string, actorType: string, actorName: string | null, eventType: string, summary: string, createdAt: string }> } };
+
+export type MobileLookupMovingByCodeQueryVariables = Exact<{
+  code: string;
+}>;
+
+
+export type MobileLookupMovingByCodeQuery = { mobileLookupMovingByCode: { id: string, protocol: string | null } };
 
 export type MobileUpdateMovingStatusMutationVariables = Exact<{
   id: string;
   status: MobileMovingStatus;
+  reason?: string | null | undefined;
 }>;
 
 
 export type MobileUpdateMovingStatusMutation = { mobileUpdateMovingStatus: { id: string, status: MobileMovingStatus } };
+
+export type MobileCheckInMovingMutationVariables = Exact<{
+  id: string;
+  elevatorProtected?: boolean | null | undefined;
+  crewVerified?: boolean | null | undefined;
+  carrierName?: string | null | undefined;
+  vehiclePlate?: string | null | undefined;
+  crewMembers?: Array<MovingCrewMemberInput> | MovingCrewMemberInput | null | undefined;
+  internalNotes?: string | null | undefined;
+}>;
+
+
+export type MobileCheckInMovingMutation = { mobileCheckInMoving: { id: string, status: MobileMovingStatus } };
+
+export type MobileCompleteMovingMutationVariables = Exact<{
+  id: string;
+  completionNotes?: string | null | undefined;
+  damageReported?: boolean | null | undefined;
+  damageNotes?: string | null | undefined;
+}>;
+
+
+export type MobileCompleteMovingMutation = { mobileCompleteMoving: { id: string, status: MobileMovingStatus, damageReported: boolean } };
+
+export type MobileApproveMovingMutationVariables = Exact<{
+  id: string;
+}>;
+
+
+export type MobileApproveMovingMutation = { mobileApproveMoving: { id: string, status: MobileMovingStatus } };
+
+export type MobileRejectMovingMutationVariables = Exact<{
+  id: string;
+  reason: string;
+}>;
+
+
+export type MobileRejectMovingMutation = { mobileRejectMoving: { id: string, status: MobileMovingStatus } };
+
+export type MobileCreateMovingOccurrenceMutationVariables = Exact<{
+  id: string;
+  title?: string | null | undefined;
+  description?: string | null | undefined;
+}>;
+
+
+export type MobileCreateMovingOccurrenceMutation = { mobileCreateMovingOccurrence: { id: string, linkedOccurrenceId: string | null } };
 
 export type MobileOccurrencesQueryVariables = Exact<{
   condoId: string;
@@ -940,10 +1005,13 @@ export const MobileMovingsDocument = new TypedDocumentString(`
     items {
       id
       condoId
+      protocol
       blockId
       unityId
       blockName
       unityName
+      blockLabel
+      unityLabel
       personName
       personPhone
       movingType
@@ -952,12 +1020,18 @@ export const MobileMovingsDocument = new TypedDocumentString(`
       endsAt
       durationMinutes
       hasNotes
+      carrierName
+      vehiclePlate
+      crewCount
+      damageReported
     }
     counts {
       today
       scheduled
       completed
       cancelled
+      inProgress
+      pendingApproval
     }
     upcomingBlackouts {
       id
@@ -975,10 +1049,13 @@ export const MobileMovingDocument = new TypedDocumentString(`
   mobileMoving(id: $id) {
     id
     condoId
+    protocol
     blockId
     unityId
     blockName
     unityName
+    blockLabel
+    unityLabel
     personName
     personEmail
     personPhone
@@ -989,19 +1066,117 @@ export const MobileMovingDocument = new TypedDocumentString(`
     endsAt
     durationMinutes
     notes
+    internalNotes
+    carrierName
+    vehiclePlate
+    crewMembers {
+      name
+      document
+      checked
+    }
+    termsAcceptedAt
+    checkedInAt
+    elevatorProtected
+    crewVerified
+    checkedOutAt
+    completionNotes
+    damageReported
+    damageNotes
+    linkedOccurrenceId
+    cancelReason
+    rejectionReason
+    photos {
+      id
+      stage
+      url
+      thumbUrl
+      caption
+      createdAt
+    }
+    events {
+      id
+      actorType
+      actorName
+      eventType
+      summary
+      createdAt
+    }
     createdAt
     canUpdate
+    canCreateOccurrence
   }
 }
     `) as unknown as TypedDocumentString<MobileMovingQuery, MobileMovingQueryVariables>;
+export const MobileLookupMovingByCodeDocument = new TypedDocumentString(`
+    query MobileLookupMovingByCode($code: String!) {
+  mobileLookupMovingByCode(code: $code) {
+    id
+    protocol
+  }
+}
+    `) as unknown as TypedDocumentString<MobileLookupMovingByCodeQuery, MobileLookupMovingByCodeQueryVariables>;
 export const MobileUpdateMovingStatusDocument = new TypedDocumentString(`
-    mutation MobileUpdateMovingStatus($id: String!, $status: MobileMovingStatus!) {
-  mobileUpdateMovingStatus(id: $id, status: $status) {
+    mutation MobileUpdateMovingStatus($id: String!, $status: MobileMovingStatus!, $reason: String) {
+  mobileUpdateMovingStatus(id: $id, status: $status, reason: $reason) {
     id
     status
   }
 }
     `) as unknown as TypedDocumentString<MobileUpdateMovingStatusMutation, MobileUpdateMovingStatusMutationVariables>;
+export const MobileCheckInMovingDocument = new TypedDocumentString(`
+    mutation MobileCheckInMoving($id: String!, $elevatorProtected: Boolean, $crewVerified: Boolean, $carrierName: String, $vehiclePlate: String, $crewMembers: [MovingCrewMemberInput!], $internalNotes: String) {
+  mobileCheckInMoving(
+    id: $id
+    elevatorProtected: $elevatorProtected
+    crewVerified: $crewVerified
+    carrierName: $carrierName
+    vehiclePlate: $vehiclePlate
+    crewMembers: $crewMembers
+    internalNotes: $internalNotes
+  ) {
+    id
+    status
+  }
+}
+    `) as unknown as TypedDocumentString<MobileCheckInMovingMutation, MobileCheckInMovingMutationVariables>;
+export const MobileCompleteMovingDocument = new TypedDocumentString(`
+    mutation MobileCompleteMoving($id: String!, $completionNotes: String, $damageReported: Boolean, $damageNotes: String) {
+  mobileCompleteMoving(
+    id: $id
+    completionNotes: $completionNotes
+    damageReported: $damageReported
+    damageNotes: $damageNotes
+  ) {
+    id
+    status
+    damageReported
+  }
+}
+    `) as unknown as TypedDocumentString<MobileCompleteMovingMutation, MobileCompleteMovingMutationVariables>;
+export const MobileApproveMovingDocument = new TypedDocumentString(`
+    mutation MobileApproveMoving($id: String!) {
+  mobileApproveMoving(id: $id) {
+    id
+    status
+  }
+}
+    `) as unknown as TypedDocumentString<MobileApproveMovingMutation, MobileApproveMovingMutationVariables>;
+export const MobileRejectMovingDocument = new TypedDocumentString(`
+    mutation MobileRejectMoving($id: String!, $reason: String!) {
+  mobileRejectMoving(id: $id, reason: $reason) {
+    id
+    status
+  }
+}
+    `) as unknown as TypedDocumentString<MobileRejectMovingMutation, MobileRejectMovingMutationVariables>;
+export const MobileCreateMovingOccurrenceDocument = new TypedDocumentString(`
+    mutation MobileCreateMovingOccurrence($id: String!, $title: String, $description: String) {
+  mobileCreateMovingOccurrence(id: $id, title: $title, description: $description) {
+    id
+    linkedOccurrenceId
+  }
+}
+    `) as unknown as TypedDocumentString<MobileCreateMovingOccurrenceMutation, MobileCreateMovingOccurrenceMutationVariables>;
 export const MobileOccurrencesDocument = new TypedDocumentString(`
     query MobileOccurrences($condoId: String!, $filter: MobileOccurrenceFilter!) {
   mobileOccurrences(condoId: $condoId, filter: $filter) {

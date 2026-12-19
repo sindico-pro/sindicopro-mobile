@@ -4,6 +4,7 @@ import { useSession } from '@/features/auth/session/session-provider'
 
 import {
   movingsApi,
+  type MovingPhotoStage,
   type MovingStatusFilter,
   type MovingTypeFilter,
 } from './api/movings-api'
@@ -56,18 +57,87 @@ export function useMovingActions() {
   const { user } = useSession()
   const personId = user?.id ?? null
 
+  const invalidate = async (id: string) => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['movings'] }),
+      queryClient.invalidateQueries({ queryKey: ['home'] }),
+      personId
+        ? queryClient.invalidateQueries({ queryKey: ['moving', personId, id] })
+        : Promise.resolve(),
+    ])
+  }
+
   const updateStatus = useMutation({
-    mutationFn: async (input: { id: string; status: 'COMPLETED' | 'CANCELLED' }) => {
-      await movingsApi.updateStatus(input.id, input.status)
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ['movings'] }),
-        queryClient.invalidateQueries({ queryKey: ['home'] }),
-        personId
-          ? queryClient.invalidateQueries({ queryKey: ['moving', personId, input.id] })
-          : Promise.resolve(),
-      ])
+    mutationFn: async (input: {
+      id: string
+      status: 'COMPLETED' | 'CANCELLED' | 'NO_SHOW'
+      reason?: string | null
+    }) => {
+      await movingsApi.updateStatus(input.id, input.status, input.reason)
+      await invalidate(input.id)
     },
   })
 
-  return { updateStatus }
+  const checkIn = useMutation({
+    mutationFn: async (input: Parameters<typeof movingsApi.checkIn>[0]) => {
+      await movingsApi.checkIn(input)
+      await invalidate(input.id)
+    },
+  })
+
+  const complete = useMutation({
+    mutationFn: async (input: Parameters<typeof movingsApi.complete>[0]) => {
+      await movingsApi.complete(input)
+      await invalidate(input.id)
+    },
+  })
+
+  const approve = useMutation({
+    mutationFn: async (id: string) => {
+      await movingsApi.approve(id)
+      await invalidate(id)
+    },
+  })
+
+  const reject = useMutation({
+    mutationFn: async (input: { id: string; reason: string }) => {
+      await movingsApi.reject(input.id, input.reason)
+      await invalidate(input.id)
+    },
+  })
+
+  const createOccurrence = useMutation({
+    mutationFn: async (input: {
+      id: string
+      title?: string | null
+      description?: string | null
+    }) => {
+      const result = await movingsApi.createOccurrence(input)
+      await invalidate(input.id)
+      return result
+    },
+  })
+
+  const uploadPhoto = useMutation({
+    mutationFn: async (input: {
+      bookingId: string
+      uri: string
+      stage: MovingPhotoStage
+      caption?: string
+    }) => {
+      const uploaded = await movingsApi.uploadInspectionPhoto(input)
+      await invalidate(input.bookingId)
+      return uploaded
+    },
+  })
+
+  return {
+    updateStatus,
+    checkIn,
+    complete,
+    approve,
+    reject,
+    createOccurrence,
+    uploadPhoto,
+  }
 }

@@ -1,7 +1,7 @@
 # Origem do schema
 
-Backend: sindico-pro-server, revisão patrol-modernization.
+Backend: sindico-pro-server, revisão moving-modernization.
 
-SHA-256 do schema: 3c9c5c1ae1dabeb85be845900799b390900cc3f4be02cd69ecd74a48ad12f1f2.
+SHA-256 do schema: 0f6d6b4e19629926c1345e9bd10deabd0fbaf4f2dd9e6e3e0ea3c5fefd0fb119.
 
 Sincronização explícita a partir do schema do backend, sem conexão ao banco. Validar o mesmo contrato no ambiente alvo antes do teste integrado.

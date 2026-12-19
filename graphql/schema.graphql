@@ -2,428 +2,6 @@
 # THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
 # ------------------------------------------------------
 
-type ProfileViewModel {
-  id: ID!
-  name: String!
-  slug: String!
-}
-
-type UnityViewModel {
-  id: ID!
-  name: String!
-  floor: Float
-  condo_id: String!
-  block_id: String
-  condo: CondoViewModel!
-}
-
-type OccurrenceResponseViewModel {
-  id: ID!
-  response: String!
-  condominium_manager_id: String
-  occurrence_id: String!
-  files_url: [String!]
-  link: String
-  created_at: DateTime!
-  updated_at: DateTime
-  condominium_manager: PersonViewModel
-  occurrence: OccurrenceViewModel!
-}
-
-"""
-A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
-"""
-scalar DateTime
-
-type CardCategoryCondominiumManagerViewModel {
-  id: ID!
-  category_id: String!
-  condominium_manager_id: String!
-}
-
-type KanbanCardCategoryViewModel {
-  id: ID!
-  name: String!
-  cardCategoriesCondominiumManager: [CardCategoryCondominiumManagerViewModel!]
-}
-
-type KanbanCardCommentViewModel {
-  id: ID!
-  content: String!
-  person_id: String!
-  kanban_card_id: String!
-  created_at: DateTime
-  person: PersonViewModel!
-}
-
-type KanbanViewModel {
-  id: ID!
-  title: String
-  condominium_manager_id: String!
-  kanbanColumns: [KanbanColumnViewModel!]!
-  totalCards: Int!
-}
-
-type KanbanColumnViewModel {
-  id: ID!
-  name: String!
-  kanban_id: String!
-  position: Float!
-  column_type: String!
-  kanbanCards: [KanbanCardViewModel!]!
-  kanban: KanbanViewModel!
-}
-
-type KanbanCardViewModel {
-  id: ID!
-  title: String!
-  description: String!
-  responsible_id: String
-  category_id: String
-  priority: String!
-  condo_id: String!
-  kanban_column_id: String!
-  is_recurring_task: Boolean
-  file_urls: [String!]
-  before_file_urls: [String!]
-  start_date: DateTime
-  started_at: DateTime
-  completed_at: DateTime
-  week_day: Float
-  frequency: String
-  end_date: DateTime
-  due_date: DateTime
-  hour: String
-  recurrence_dates: [String!]
-  position: Float
-  isCommunicationSent: Boolean
-  occurrenceId: String
-  recurrence_series_id: String
-  started_by_person_id: String
-  updated_by_person_id: String
-  completed_by_person_id: String
-  created_at: DateTime
-  updated_at: DateTime
-  category: KanbanCardCategoryViewModel
-  responsible: PersonViewModel
-  startedByPerson: PersonViewModel
-  updatedByPerson: PersonViewModel
-  completedByPerson: PersonViewModel
-  condo: CondoViewModel!
-  comments: [KanbanCardCommentViewModel!]!
-  column: KanbanColumnViewModel!
-  occurrence: KanbanColumnViewModel
-}
-
-type PaginatedDoneCardsViewModel {
-  total: Float!
-  doneCards: [KanbanCardViewModel!]!
-}
-
-type PaginatedKanbanCardsToReportViewModel {
-  total: Float!
-  cards: [KanbanCardViewModel!]!
-}
-
-type KanbanBoardColumnSliceViewModel {
-  column_id: String!
-  total_count: Int!
-  has_more: Boolean!
-  cards: [KanbanCardViewModel!]!
-}
-
-type OccurrenceViewModel {
-  id: ID!
-  person_name: String!
-  person_email: String!
-  person_phone: String!
-  who_are_you: String!
-  title: String!
-  description: String!
-  status: String!
-  category: String!
-  unity_id: String
-  block_id: String
-  condo_id: String!
-  files_url: [String!]
-  occurrence_at: DateTime
-  finishAt: DateTime
-  created_at: DateTime!
-  condo: CondoViewModel!
-  responses: [OccurrenceResponseViewModel!]!
-  cards: [KanbanCardViewModel!]
-}
-
-type BlockViewModel {
-  id: ID!
-  name: String!
-  number: Float
-  floors: Float
-  condo_id: String!
-  condo: CondoViewModel!
-  unities: [UnityViewModel!]
-}
-
-type PlaceTypeViewModel {
-  id: ID!
-  name: String!
-  slug: String!
-  kind: PlaceKind!
-}
-
-enum PlaceKind {
-  PATRIMONY
-  CONSUMABLE
-}
-
-type PlaceViewModel {
-  id: ID!
-  name: String!
-  place_type_id: String!
-  condo_id: String!
-  placesType: PlaceTypeViewModel!
-  condo: CondoViewModel!
-}
-
-type CondoStorageFolderViewModel {
-  id: ID!
-  name: String!
-  parent_path: String!
-  parent_id: String
-  full_path: String!
-  condo_id: String!
-  is_public: Boolean!
-  effective_is_public: Boolean
-  is_system: Boolean
-  system_key: String
-  files_count: Int
-  subfolders_count: Int
-  created_at: DateTime
-  updated_at: DateTime
-}
-
-type CondoAttachmentSubIndexViewModel {
-  status: String!
-  page_count: Int
-  chunk_count: Int!
-  error_message: String
-  indexed_at: DateTime
-}
-
-type CondoAttachmentViewModel {
-  id: ID!
-  title: String!
-  type: CondoAttachmentType!
-  url: String!
-  folder_path: String
-  folder_id: String
-  s3_key: String
-  file_name: String
-  mime_type: String
-  file_size_bytes: Int
-  uploaded_by_person_id: String
-  uploaded_by_name: String
-  condo_name: String
-  file_extension: String
-  file_category: String
-  condo_id: String!
-  is_public: Boolean!
-  effective_is_public: Boolean
-  inherited_from_folder: Boolean
-  created_at: DateTime
-  updated_at: DateTime
-  sub_index: CondoAttachmentSubIndexViewModel
-}
-
-"""Tipo do anexo do condomínio"""
-enum CondoAttachmentType {
-  COLLECTIVE_AGREEMENT
-  INTERNAL_REGULATIONS
-  DEFAULT
-}
-
-type PaginatedCondoAttachmentViewModel {
-  total: Float!
-  attachments: [CondoAttachmentViewModel!]!
-  folders: [CondoStorageFolderViewModel!]!
-}
-
-type NotesViewModel {
-  id: ID!
-  title: String!
-  description: String!
-  condo_id: String!
-  condo: CondoViewModel!
-}
-
-type PaginatedNotesViewModel {
-  total: Float!
-  notes: [NotesViewModel!]!
-}
-
-type CondoAddressViewModel {
-  id: ID!
-  name: String!
-  street: String!
-  number: String!
-  city: String!
-  zipCode: String!
-  state: String!
-  country: String!
-  longitude: Float!
-  latitude: Float!
-  condoId: String!
-  condo: CondoViewModel!
-}
-
-type StructureTermViewModel {
-  preset: String!
-  singular: String
-  plural: String
-}
-
-type CondoStructureLabelsViewModel {
-  group: StructureTermViewModel!
-  unit: StructureTermViewModel!
-}
-
-type CondoViewModel {
-  id: ID!
-  name: String!
-  phone: String!
-  document: String!
-  status: String!
-  created_by_person_id: String!
-  appeal_deadline_days: Int!
-  structure_labels: CondoStructureLabelsViewModel
-  createdByPerson: PersonViewModel!
-  unities: [UnityViewModel!]
-  occurrences: [OccurrenceViewModel!]
-  blocks: [BlockViewModel!]
-  places: [PlaceViewModel!]
-  attachments: [CondoAttachmentViewModel!]
-  notes: [NotesViewModel!]
-  address: CondoAddressViewModel
-}
-
-type PersonContextViewModel {
-  id: ID!
-  status: String!
-  person_id: String!
-  profile_id: String!
-  parent_context_id: String
-  created_by_person_id: String!
-  condos_limit: Float
-  expiration_date: DateTime
-  created_at: DateTime!
-  profile: ProfileViewModel!
-  person: PersonViewModel!
-  personAccount: PersonAccountViewModel!
-  createdByPerson: PersonViewModel!
-  parentPerson: PersonViewModel!
-  personCondos: [CondoViewModel!]
-}
-
-type FeatureViewModel {
-  id: ID!
-  name: String!
-  slug: String!
-}
-
-type PersonPermissionViewModel {
-  id: ID!
-  person_id: String!
-  person_context_id: String!
-  profile_id: String!
-  feature_slug: String!
-  condo_id: String!
-  actions: [String!]!
-  condo: CondoViewModel!
-  feature: FeatureViewModel!
-  profile: ProfileViewModel!
-  person: PersonViewModel!
-}
-
-type PersonViewModel {
-  id: ID!
-  name: String!
-  phone: String!
-  document: String!
-  created_by_person_id: String!
-  person_function: String
-  onlyShowMyTasks: Boolean!
-  showPanel: Boolean!
-  excluded_at: DateTime
-  contexts: [PersonContextViewModel!]!
-  parentContexts: [PersonContextViewModel!]
-  personAccount: PersonAccountViewModel
-  permissions: [PersonPermissionViewModel!]
-}
-
-type PersonAccountViewModel {
-  id: ID!
-  email: String!
-  status: String!
-  person_id: String!
-  stripe_id: String
-  stripe_status: String
-  stripe_price_id: String
-  stripe_product_id: String
-  person: PersonViewModel!
-  contexts: [PersonContextViewModel!]!
-}
-
-type PersonAccountSession {
-  id: ID!
-  name: String!
-  phone: String!
-  document: String!
-  email: String!
-  status: String!
-  createdByPersonId: String
-  isEmployee: Boolean
-  permissionCondoId: String
-  personContext: [PersonContextViewModel!]!
-  stripeId: String
-  stripeStatus: String
-  stripePriceId: String
-  stripeProductId: String
-  showPanel: Boolean
-}
-
-type Auth {
-  person: PersonAccountSession!
-  token: String!
-  refreshToken: String!
-}
-
-type PersonInfo {
-  person: PersonAccountSession!
-}
-
-type RefreshTokensOutput {
-  accessToken: String!
-  refreshToken: String
-}
-
-type MobileSessionPerson {
-  id: ID!
-  name: String!
-  email: String!
-  status: String!
-}
-
-type MobileTokens {
-  accessToken: String!
-  refreshToken: String!
-}
-
-type MobileAuth {
-  accessToken: String!
-  refreshToken: String!
-  person: MobileSessionPerson!
-}
-
 type MobileCondo {
   id: ID!
   name: String!
@@ -449,6 +27,11 @@ type MobileRealizationItem {
   heldIn: DateTime
   coverImageUrl: String
 }
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
 
 type MobileMovingSummary {
   today: Int!
@@ -605,6 +188,8 @@ type MobileMovingCounts {
   scheduled: Int!
   completed: Int!
   cancelled: Int!
+  inProgress: Int!
+  pendingApproval: Int!
 }
 
 type MobileMovingBlackoutItem {
@@ -615,13 +200,40 @@ type MobileMovingBlackoutItem {
   endsAt: DateTime!
 }
 
+type MobileMovingCrewMember {
+  name: String!
+  document: String
+  checked: Boolean!
+}
+
+type MobileMovingPhotoItem {
+  id: ID!
+  stage: String!
+  url: String!
+  thumbUrl: String!
+  caption: String
+  createdAt: DateTime!
+}
+
+type MobileMovingEventItem {
+  id: ID!
+  actorType: String!
+  actorName: String
+  eventType: String!
+  summary: String!
+  createdAt: DateTime!
+}
+
 type MobileMovingListItem {
   id: ID!
   condoId: String!
+  protocol: String
   blockId: String
   unityId: String
   blockName: String
   unityName: String
+  blockLabel: String!
+  unityLabel: String!
   personName: String!
   personPhone: String!
   movingType: MobileMovingType!
@@ -630,6 +242,10 @@ type MobileMovingListItem {
   endsAt: DateTime!
   durationMinutes: Int!
   hasNotes: Boolean!
+  carrierName: String
+  vehiclePlate: String
+  crewCount: Int!
+  damageReported: Boolean!
 }
 
 enum MobileMovingType {
@@ -638,9 +254,13 @@ enum MobileMovingType {
 }
 
 enum MobileMovingStatus {
+  PENDING_APPROVAL
   SCHEDULED
+  IN_PROGRESS
   COMPLETED
   CANCELLED
+  REJECTED
+  NO_SHOW
 }
 
 type MobileMovingsPage {
@@ -653,10 +273,13 @@ type MobileMovingsPage {
 type MobileMovingDetail {
   id: ID!
   condoId: String!
+  protocol: String
   blockId: String
   unityId: String
   blockName: String
   unityName: String
+  blockLabel: String!
+  unityLabel: String!
   personName: String!
   personEmail: String!
   personPhone: String!
@@ -667,8 +290,26 @@ type MobileMovingDetail {
   endsAt: DateTime!
   durationMinutes: Int!
   notes: String
+  internalNotes: String
+  carrierName: String
+  vehiclePlate: String
+  crewMembers: [MobileMovingCrewMember!]!
+  termsAcceptedAt: DateTime
+  checkedInAt: DateTime
+  elevatorProtected: Boolean
+  crewVerified: Boolean
+  checkedOutAt: DateTime
+  completionNotes: String
+  damageReported: Boolean!
+  damageNotes: String
+  linkedOccurrenceId: String
+  cancelReason: String
+  rejectionReason: String
+  photos: [MobileMovingPhotoItem!]!
+  events: [MobileMovingEventItem!]!
   createdAt: DateTime!
   canUpdate: Boolean!
+  canCreateOccurrence: Boolean!
 }
 
 type MobileCondoUnityOption {
@@ -914,6 +555,17 @@ type MobilePackageFormOptions {
   canCreate: Boolean!
 }
 
+type StructureTermViewModel {
+  preset: String!
+  singular: String
+  plural: String
+}
+
+type CondoStructureLabelsViewModel {
+  group: StructureTermViewModel!
+  unit: StructureTermViewModel!
+}
+
 type PollOptionViewModel {
   id: ID!
   position: Int!
@@ -1156,6 +808,69 @@ type SubmitPollResponseResultViewModel {
   receipt_code: String!
   responded_at: DateTime!
   public_poll: PublicPollViewModel!
+}
+
+type CondoStorageFolderViewModel {
+  id: ID!
+  name: String!
+  parent_path: String!
+  parent_id: String
+  full_path: String!
+  condo_id: String!
+  is_public: Boolean!
+  effective_is_public: Boolean
+  is_system: Boolean
+  system_key: String
+  files_count: Int
+  subfolders_count: Int
+  created_at: DateTime
+  updated_at: DateTime
+}
+
+type CondoAttachmentSubIndexViewModel {
+  status: String!
+  page_count: Int
+  chunk_count: Int!
+  error_message: String
+  indexed_at: DateTime
+}
+
+type CondoAttachmentViewModel {
+  id: ID!
+  title: String!
+  type: CondoAttachmentType!
+  url: String!
+  folder_path: String
+  folder_id: String
+  s3_key: String
+  file_name: String
+  mime_type: String
+  file_size_bytes: Int
+  uploaded_by_person_id: String
+  uploaded_by_name: String
+  condo_name: String
+  file_extension: String
+  file_category: String
+  condo_id: String!
+  is_public: Boolean!
+  effective_is_public: Boolean
+  inherited_from_folder: Boolean
+  created_at: DateTime
+  updated_at: DateTime
+  sub_index: CondoAttachmentSubIndexViewModel
+}
+
+"""Tipo do anexo do condomínio"""
+enum CondoAttachmentType {
+  COLLECTIVE_AGREEMENT
+  INTERNAL_REGULATIONS
+  DEFAULT
+}
+
+type PaginatedCondoAttachmentViewModel {
+  total: Float!
+  attachments: [CondoAttachmentViewModel!]!
+  folders: [CondoStorageFolderViewModel!]!
 }
 
 type PublicCondoDocumentsViewModel {
@@ -1571,6 +1286,298 @@ type UpdateCondoPortalSettingsResultViewModel {
   condo_id: ID!
   portal_settings: CondoPortalSettingsViewModel!
   custom_links: [CondoCustomLinkViewModel!]!
+}
+
+type ProfileViewModel {
+  id: ID!
+  name: String!
+  slug: String!
+}
+
+type PersonAccountViewModel {
+  id: ID!
+  email: String!
+  status: String!
+  person_id: String!
+  stripe_id: String
+  stripe_status: String
+  stripe_price_id: String
+  stripe_product_id: String
+  person: PersonViewModel!
+  contexts: [PersonContextViewModel!]!
+}
+
+type PersonContextViewModel {
+  id: ID!
+  status: String!
+  person_id: String!
+  profile_id: String!
+  parent_context_id: String
+  created_by_person_id: String!
+  condos_limit: Float
+  expiration_date: DateTime
+  created_at: DateTime!
+  profile: ProfileViewModel!
+  person: PersonViewModel!
+  personAccount: PersonAccountViewModel!
+  createdByPerson: PersonViewModel!
+  parentPerson: PersonViewModel!
+  personCondos: [CondoViewModel!]
+}
+
+type FeatureViewModel {
+  id: ID!
+  name: String!
+  slug: String!
+}
+
+type PersonPermissionViewModel {
+  id: ID!
+  person_id: String!
+  person_context_id: String!
+  profile_id: String!
+  feature_slug: String!
+  condo_id: String!
+  actions: [String!]!
+  condo: CondoViewModel!
+  feature: FeatureViewModel!
+  profile: ProfileViewModel!
+  person: PersonViewModel!
+}
+
+type PersonViewModel {
+  id: ID!
+  name: String!
+  phone: String!
+  document: String!
+  created_by_person_id: String!
+  person_function: String
+  onlyShowMyTasks: Boolean!
+  showPanel: Boolean!
+  excluded_at: DateTime
+  contexts: [PersonContextViewModel!]!
+  parentContexts: [PersonContextViewModel!]
+  personAccount: PersonAccountViewModel
+  permissions: [PersonPermissionViewModel!]
+}
+
+type UnityViewModel {
+  id: ID!
+  name: String!
+  floor: Float
+  condo_id: String!
+  block_id: String
+  condo: CondoViewModel!
+}
+
+type OccurrenceResponseViewModel {
+  id: ID!
+  response: String!
+  condominium_manager_id: String
+  occurrence_id: String!
+  files_url: [String!]
+  link: String
+  created_at: DateTime!
+  updated_at: DateTime
+  condominium_manager: PersonViewModel
+  occurrence: OccurrenceViewModel!
+}
+
+type CardCategoryCondominiumManagerViewModel {
+  id: ID!
+  category_id: String!
+  condominium_manager_id: String!
+}
+
+type KanbanCardCategoryViewModel {
+  id: ID!
+  name: String!
+  cardCategoriesCondominiumManager: [CardCategoryCondominiumManagerViewModel!]
+}
+
+type KanbanCardCommentViewModel {
+  id: ID!
+  content: String!
+  person_id: String!
+  kanban_card_id: String!
+  created_at: DateTime
+  person: PersonViewModel!
+}
+
+type KanbanViewModel {
+  id: ID!
+  title: String
+  condominium_manager_id: String!
+  kanbanColumns: [KanbanColumnViewModel!]!
+  totalCards: Int!
+}
+
+type KanbanColumnViewModel {
+  id: ID!
+  name: String!
+  kanban_id: String!
+  position: Float!
+  column_type: String!
+  kanbanCards: [KanbanCardViewModel!]!
+  kanban: KanbanViewModel!
+}
+
+type KanbanCardViewModel {
+  id: ID!
+  title: String!
+  description: String!
+  responsible_id: String
+  category_id: String
+  priority: String!
+  condo_id: String!
+  kanban_column_id: String!
+  is_recurring_task: Boolean
+  file_urls: [String!]
+  before_file_urls: [String!]
+  start_date: DateTime
+  started_at: DateTime
+  completed_at: DateTime
+  week_day: Float
+  frequency: String
+  end_date: DateTime
+  due_date: DateTime
+  hour: String
+  recurrence_dates: [String!]
+  position: Float
+  isCommunicationSent: Boolean
+  occurrenceId: String
+  recurrence_series_id: String
+  started_by_person_id: String
+  updated_by_person_id: String
+  completed_by_person_id: String
+  created_at: DateTime
+  updated_at: DateTime
+  category: KanbanCardCategoryViewModel
+  responsible: PersonViewModel
+  startedByPerson: PersonViewModel
+  updatedByPerson: PersonViewModel
+  completedByPerson: PersonViewModel
+  condo: CondoViewModel!
+  comments: [KanbanCardCommentViewModel!]!
+  column: KanbanColumnViewModel!
+  occurrence: KanbanColumnViewModel
+}
+
+type PaginatedDoneCardsViewModel {
+  total: Float!
+  doneCards: [KanbanCardViewModel!]!
+}
+
+type PaginatedKanbanCardsToReportViewModel {
+  total: Float!
+  cards: [KanbanCardViewModel!]!
+}
+
+type KanbanBoardColumnSliceViewModel {
+  column_id: String!
+  total_count: Int!
+  has_more: Boolean!
+  cards: [KanbanCardViewModel!]!
+}
+
+type OccurrenceViewModel {
+  id: ID!
+  person_name: String!
+  person_email: String!
+  person_phone: String!
+  who_are_you: String!
+  title: String!
+  description: String!
+  status: String!
+  category: String!
+  unity_id: String
+  block_id: String
+  condo_id: String!
+  files_url: [String!]
+  occurrence_at: DateTime
+  finishAt: DateTime
+  created_at: DateTime!
+  condo: CondoViewModel!
+  responses: [OccurrenceResponseViewModel!]!
+  cards: [KanbanCardViewModel!]
+}
+
+type BlockViewModel {
+  id: ID!
+  name: String!
+  number: Float
+  floors: Float
+  condo_id: String!
+  condo: CondoViewModel!
+  unities: [UnityViewModel!]
+}
+
+type PlaceTypeViewModel {
+  id: ID!
+  name: String!
+  slug: String!
+  kind: PlaceKind!
+}
+
+enum PlaceKind {
+  PATRIMONY
+  CONSUMABLE
+}
+
+type PlaceViewModel {
+  id: ID!
+  name: String!
+  place_type_id: String!
+  condo_id: String!
+  placesType: PlaceTypeViewModel!
+  condo: CondoViewModel!
+}
+
+type NotesViewModel {
+  id: ID!
+  title: String!
+  description: String!
+  condo_id: String!
+  condo: CondoViewModel!
+}
+
+type PaginatedNotesViewModel {
+  total: Float!
+  notes: [NotesViewModel!]!
+}
+
+type CondoAddressViewModel {
+  id: ID!
+  name: String!
+  street: String!
+  number: String!
+  city: String!
+  zipCode: String!
+  state: String!
+  country: String!
+  longitude: Float!
+  latitude: Float!
+  condoId: String!
+  condo: CondoViewModel!
+}
+
+type CondoViewModel {
+  id: ID!
+  name: String!
+  phone: String!
+  document: String!
+  status: String!
+  created_by_person_id: String!
+  appeal_deadline_days: Int!
+  structure_labels: CondoStructureLabelsViewModel
+  createdByPerson: PersonViewModel!
+  unities: [UnityViewModel!]
+  occurrences: [OccurrenceViewModel!]
+  blocks: [BlockViewModel!]
+  places: [PlaceViewModel!]
+  attachments: [CondoAttachmentViewModel!]
+  notes: [NotesViewModel!]
+  address: CondoAddressViewModel
 }
 
 type AnonymousReportResponseViewModel {
@@ -2197,6 +2204,14 @@ type MovingScheduleConfigViewModel {
   condo_id: String!
   weekly_rules: [MovingScheduleDayRuleViewModel!]!
   is_active: Boolean!
+  approval_mode: String!
+  min_advance_hours: Int!
+  max_advance_days: Int!
+  max_bookings_per_day: Int
+  require_carrier_info: Boolean!
+  require_terms_acceptance: Boolean!
+  terms_text: String
+  terms_version: Int!
   created_at: DateTime!
   updated_at: DateTime!
 }
@@ -2217,6 +2232,13 @@ type MovingAvailableSlotViewModel {
   available: Boolean!
   remainingCapacity: Int!
   totalCapacity: Int!
+  unavailableReason: String
+}
+
+type MovingCrewMemberViewModel {
+  name: String!
+  document: String
+  checked: Boolean
 }
 
 type MovingBookingViewModel {
@@ -2224,6 +2246,9 @@ type MovingBookingViewModel {
   condo_id: String!
   block_id: String
   unity_id: String
+  protocol: String
+  public_access_token: String
+  source: String!
   person_name: String!
   person_email: String!
   person_phone: String!
@@ -2233,8 +2258,230 @@ type MovingBookingViewModel {
   duration_minutes: Int!
   status: String!
   notes: String
+  carrier_name: String
+  vehicle_plate: String
+  crew_members: [MovingCrewMemberViewModel!]!
+  terms_accepted_at: DateTime
+  damage_reported: Boolean!
+  linked_occurrence_id: String
   created_at: DateTime!
   updated_at: DateTime!
+}
+
+type MovingStructureLabelsViewModel {
+  block_label: String!
+  unity_label: String!
+}
+
+type MovingBookingPhotoViewModel {
+  id: String!
+  stage: String!
+  url: String!
+  thumb_url: String!
+  caption: String
+  created_at: DateTime!
+}
+
+type MovingBookingEventViewModel {
+  id: String!
+  actor_type: String!
+  actor_name: String
+  event_type: String!
+  summary: String!
+  created_at: DateTime!
+}
+
+type MovingBookingListItemViewModel {
+  id: String!
+  condo_id: String!
+  condo_name: String!
+  block_id: String
+  unity_id: String
+  block_name: String
+  unity_name: String
+  structure_labels: MovingStructureLabelsViewModel!
+  protocol: String
+  source: String!
+  person_name: String!
+  person_email: String!
+  person_phone: String!
+  who_are_you: String!
+  moving_type: String!
+  scheduled_at: DateTime!
+  ends_at: DateTime!
+  duration_minutes: Int!
+  status: String!
+  notes: String
+  carrier_name: String
+  vehicle_plate: String
+  crew_count: Int!
+  photos_count: Int!
+  damage_reported: Boolean!
+  linked_occurrence_id: String
+  terms_accepted_at: DateTime
+  checked_in_at: DateTime
+  checked_out_at: DateTime
+  can_update: Boolean!
+  created_at: DateTime!
+}
+
+type PaginatedMovingBookingsViewModel {
+  items: [MovingBookingListItemViewModel!]!
+  total: Int!
+  page: Int!
+  page_size: Int!
+  total_pages: Int!
+}
+
+type MovingsDashboardViewModel {
+  today_count: Int!
+  in_progress_count: Int!
+  next_today_at: DateTime
+  next_7d_count: Int!
+  pending_approval_count: Int!
+  scheduled_month_count: Int!
+  completed_month_count: Int!
+  cancelled_month_count: Int!
+  no_show_month_count: Int!
+  damage_month_count: Int!
+  total_month_count: Int!
+}
+
+type MovingBookingDetailViewModel {
+  id: String!
+  condo_id: String!
+  condo_name: String!
+  block_id: String
+  unity_id: String
+  block_name: String
+  unity_name: String
+  structure_labels: MovingStructureLabelsViewModel!
+  protocol: String
+  public_access_token: String
+  source: String!
+  person_name: String!
+  person_email: String!
+  person_phone: String!
+  who_are_you: String!
+  moving_type: String!
+  scheduled_at: DateTime!
+  ends_at: DateTime!
+  duration_minutes: Int!
+  status: String!
+  notes: String
+  internal_notes: String
+  carrier_name: String
+  vehicle_plate: String
+  crew_members: [MovingCrewMemberViewModel!]!
+  terms_accepted_at: DateTime
+  terms_version: Int
+  approved_at: DateTime
+  rejection_reason: String
+  checked_in_at: DateTime
+  elevator_protected: Boolean
+  crew_verified: Boolean
+  checked_out_at: DateTime
+  completion_notes: String
+  damage_reported: Boolean!
+  damage_notes: String
+  linked_occurrence_id: String
+  cancel_reason: String
+  cancelled_at: DateTime
+  photos: [MovingBookingPhotoViewModel!]!
+  events: [MovingBookingEventViewModel!]!
+  can_update: Boolean!
+  can_create_occurrence: Boolean!
+  created_at: DateTime!
+  updated_at: DateTime!
+}
+
+type MovingFormUnityOptionViewModel {
+  id: String!
+  name: String!
+}
+
+type MovingFormBlockOptionViewModel {
+  id: String!
+  name: String!
+  unities: [MovingFormUnityOptionViewModel!]!
+}
+
+type MovingFormOptionsViewModel {
+  condo_id: String!
+  condo_name: String!
+  structure_labels: MovingStructureLabelsViewModel!
+  blocks: [MovingFormBlockOptionViewModel!]!
+  schedule_config: MovingScheduleConfigViewModel
+}
+
+type MovingBlackoutConflictViewModel {
+  id: String!
+  protocol: String
+  person_name: String!
+  moving_type: String!
+  status: String!
+  scheduled_at: DateTime!
+  ends_at: DateTime!
+  block_name: String
+  unity_name: String
+}
+
+type PublicMovingDayAvailabilityViewModel {
+  date: String!
+  status: String!
+  available_slots: Int!
+  blackout_reason: String
+}
+
+type PublicMovingScheduleOverviewViewModel {
+  condo_id: String!
+  condo_name: String!
+  structure_labels: MovingStructureLabelsViewModel!
+  is_configured: Boolean!
+  is_active: Boolean!
+  approval_mode: String!
+  min_advance_hours: Int!
+  max_advance_days: Int!
+  max_bookings_per_day: Int
+  require_carrier_info: Boolean!
+  require_terms_acceptance: Boolean!
+  terms_text: String
+  terms_version: Int!
+  weekly_rules: [MovingScheduleDayRuleViewModel!]!
+  month_days: [PublicMovingDayAvailabilityViewModel!]!
+  next_available_date: String
+}
+
+type PublicMovingBookingViewModel {
+  id: String!
+  condo_id: String!
+  condo_name: String!
+  block_name: String
+  unity_name: String
+  structure_labels: MovingStructureLabelsViewModel!
+  protocol: String
+  access_mode: String!
+  person_display_name: String!
+  masked_email: String!
+  masked_phone: String!
+  who_are_you: String!
+  moving_type: String!
+  scheduled_at: DateTime!
+  ends_at: DateTime!
+  duration_minutes: Int!
+  status: String!
+  notes: String
+  carrier_name: String
+  vehicle_plate: String
+  crew_members: [MovingCrewMemberViewModel!]!
+  terms_accepted_at: DateTime
+  terms_text: String
+  rejection_reason: String
+  cancel_reason: String
+  can_cancel: Boolean!
+  can_reschedule: Boolean!
+  can_edit_logistics: Boolean!
+  created_at: DateTime!
 }
 
 type PackagePhotoViewModel {
@@ -3662,6 +3909,39 @@ type LogViewModel {
   person: PersonViewModel!
 }
 
+type PersonAccountSession {
+  id: ID!
+  name: String!
+  phone: String!
+  document: String!
+  email: String!
+  status: String!
+  createdByPersonId: String
+  isEmployee: Boolean
+  permissionCondoId: String
+  personContext: [PersonContextViewModel!]!
+  stripeId: String
+  stripeStatus: String
+  stripePriceId: String
+  stripeProductId: String
+  showPanel: Boolean
+}
+
+type Auth {
+  person: PersonAccountSession!
+  token: String!
+  refreshToken: String!
+}
+
+type PersonInfo {
+  person: PersonAccountSession!
+}
+
+type RefreshTokensOutput {
+  accessToken: String!
+  refreshToken: String
+}
+
 type BlogAuthorViewModel {
   id: ID!
   name: String!
@@ -3854,6 +4134,24 @@ type DuplicatePlaceInventoryResultViewModel {
   skipped: Int!
 }
 
+type MobileSessionPerson {
+  id: ID!
+  name: String!
+  email: String!
+  status: String!
+}
+
+type MobileTokens {
+  accessToken: String!
+  refreshToken: String!
+}
+
+type MobileAuth {
+  accessToken: String!
+  refreshToken: String!
+  person: MobileSessionPerson!
+}
+
 type Query {
   getBlocksByCondo(condo_id: String!): [BlockViewModel!]!
   getBlockById(id: String!): BlockViewModel!
@@ -3872,9 +4170,16 @@ type Query {
   listPatrolRoutes(condo_id: String!): [PatrolRouteViewModel!]!
   getMovingScheduleConfigByCondo(condo_id: String!): MovingScheduleConfigViewModel
   listMovingBlackoutsByCondo(condo_id: String!, starts_after: DateTime, starts_before: DateTime): [MovingBlackoutViewModel!]!
-  getAvailableMovingSlots(condo_id: String!, date: String!): [MovingAvailableSlotViewModel!]!
-  getMovingBookingById(booking_id: String!): MovingBookingViewModel!
+  previewMovingBlackoutConflicts(input: PreviewMovingBlackoutConflictsInput!): [MovingBlackoutConflictViewModel!]!
+  listMovingBookingsPaginated(input: ListMovingBookingsPaginatedInput!): PaginatedMovingBookingsViewModel!
+  getMovingsDashboard(input: GetMovingsDashboardInput!): MovingsDashboardViewModel!
+  getMovingBookingDetail(booking_id: String!): MovingBookingDetailViewModel!
+  getMovingFormOptions(condo_id: String!): MovingFormOptionsViewModel!
   listMovingBookingsByCondo(input: ListMovingBookingsInput!): [MovingBookingViewModel!]!
+  getAvailableMovingSlots(condo_id: String!, date: String!, exclude_booking_id: String): [MovingAvailableSlotViewModel!]!
+  getPublicMovingScheduleOverview(condo_id: String!, month: String): PublicMovingScheduleOverviewViewModel!
+  getPublicMovingBooking(identifier: String!): PublicMovingBookingViewModel!
+  getMovingBookingById(booking_id: String!): MovingBookingViewModel!
   listPackages(input: ListPackagesInput!): [PackageViewModel!]!
   listPackagesPaginated(input: ListPackagesPaginatedInput!): PaginatedPackagesViewModel!
   getPackagesDashboard(condo_id: String): PackagesDashboardViewModel!
@@ -4092,6 +4397,7 @@ type Query {
   mobileRealization(id: String!): MobileRealizationDetail!
   mobileMovings(condoId: String!, status: MobileMovingStatus, movingType: MobileMovingType, rangeStart: DateTime, rangeEnd: DateTime, search: String, limit: Int, offset: Int): MobileMovingsPage!
   mobileMoving(id: String!): MobileMovingDetail!
+  mobileLookupMovingByCode(code: String!): MobileMovingDetail!
   mobileInventoryPlaces(condoId: String!): MobileInventoryOverview!
   mobilePlaceInspections(placeId: String!, limit: Int, offset: Int): MobilePlaceInspections!
   mobileInventoryFormOptions(condoId: String!): MobileInventoryFormOptions!
@@ -4142,6 +4448,34 @@ input GetPatrolsDashboardInput {
   condo_id: String
   started_after: DateTime
   started_before: DateTime
+}
+
+input PreviewMovingBlackoutConflictsInput {
+  condo_id: String!
+  starts_at: DateTime!
+  ends_at: DateTime!
+}
+
+input ListMovingBookingsPaginatedInput {
+  condo_id: String
+  status: String
+  moving_type: String
+  block_id: String
+  unity_id: String
+  window: String
+  month: String
+  scheduled_after: DateTime
+  scheduled_before: DateTime
+  search: String
+  damage_only: Boolean
+  sort: String
+  page: Int
+  page_size: Int
+}
+
+input GetMovingsDashboardInput {
+  condo_id: String
+  month: String
 }
 
 input ListMovingBookingsInput {
@@ -4340,8 +4674,18 @@ type Mutation {
   saveMovingScheduleConfig(input: SaveMovingScheduleConfigInput!): MovingScheduleConfigViewModel!
   createMovingBlackout(input: CreateMovingBlackoutInput!): MovingBlackoutViewModel!
   deleteMovingBlackout(input: DeleteMovingBlackoutInput!): Boolean!
-  createMovingBooking(input: CreateMovingBookingInput!): MovingBookingViewModel!
+  createMovingBookingByManager(input: CreateMovingBookingByManagerInput!): MovingBookingDetailViewModel!
+  rescheduleMovingBooking(input: RescheduleMovingBookingInput!): MovingBookingDetailViewModel!
+  approveMovingBooking(booking_id: String!): MovingBookingDetailViewModel!
+  rejectMovingBooking(input: RejectMovingBookingInput!): MovingBookingDetailViewModel!
+  checkInMovingBooking(input: CheckInMovingBookingInput!): MovingBookingDetailViewModel!
+  completeMovingBooking(input: CompleteMovingBookingInput!): MovingBookingDetailViewModel!
+  updateMovingBookingLogistics(input: UpdateMovingBookingLogisticsInput!): MovingBookingDetailViewModel!
+  createOccurrenceFromMovingDamage(input: CreateOccurrenceFromMovingDamageInput!): MovingBookingDetailViewModel!
   updateMovingBookingStatus(input: UpdateMovingBookingStatusInput!): MovingBookingViewModel!
+  createMovingBooking(input: CreateMovingBookingInput!): MovingBookingViewModel!
+  updatePublicMovingLogistics(input: UpdatePublicMovingLogisticsInput!): PublicMovingBookingViewModel!
+  reschedulePublicMovingBooking(input: ReschedulePublicMovingBookingInput!): PublicMovingBookingViewModel!
   cancelMovingBookingPublic(input: CancelMovingBookingPublicInput!): MovingBookingViewModel!
   registerPackage(input: RegisterPackageInput!): PackageViewModel!
   pickupPackage(input: PickupPackageInput!): PackageViewModel!
@@ -4603,7 +4947,12 @@ type Mutation {
   mobileRespondOccurrence(id: String!, content: String!, fileUrls: [String!]): MobileOccurrenceDetail!
   mobileCloseOccurrence(id: String!): MobileOccurrenceDetail!
   mobileCreateRealization(data: MobileCreateRealizationInput!): MobileRealizationDetail!
-  mobileUpdateMovingStatus(id: String!, status: MobileMovingStatus!): MobileMovingDetail!
+  mobileUpdateMovingStatus(id: String!, status: MobileMovingStatus!, reason: String): MobileMovingDetail!
+  mobileCheckInMoving(id: String!, elevatorProtected: Boolean, crewVerified: Boolean, carrierName: String, vehiclePlate: String, crewMembers: [MovingCrewMemberInput!], internalNotes: String): MobileMovingDetail!
+  mobileCompleteMoving(id: String!, completionNotes: String, damageReported: Boolean, damageNotes: String): MobileMovingDetail!
+  mobileApproveMoving(id: String!): MobileMovingDetail!
+  mobileRejectMoving(id: String!, reason: String!): MobileMovingDetail!
+  mobileCreateMovingOccurrence(id: String!, title: String, description: String): MobileMovingDetail!
   mobileStartInventoryInspection(data: MobileStartInventoryInspectionInput!): MobileInventoryInspectionDetail!
   mobileUpdateInventoryInspectionItem(data: MobileUpdateInventoryInspectionItemInput!): MobileInventoryInspectionDetail!
   mobileRequestInventoryInspectionSignoff(id: String!, expectedVersion: Int!): MobileInventoryInspectionDetail!
@@ -4839,6 +5188,13 @@ input SaveMovingScheduleConfigInput {
   condo_id: String!
   weekly_rules: [MovingScheduleDayRuleInput!]!
   is_active: Boolean
+  approval_mode: String
+  min_advance_hours: Int
+  max_advance_days: Int
+  max_bookings_per_day: Int
+  require_carrier_info: Boolean
+  require_terms_acceptance: Boolean
+  terms_text: String
 }
 
 input MovingScheduleDayRuleInput {
@@ -4867,6 +5223,85 @@ input DeleteMovingBlackoutInput {
   condo_id: String!
 }
 
+input CreateMovingBookingByManagerInput {
+  condo_id: String!
+  block_id: String
+  unity_id: String
+  person_name: String!
+  person_email: String!
+  person_phone: String!
+  who_are_you: String!
+  moving_type: String!
+  scheduled_at: DateTime!
+  duration_minutes: Int!
+  notes: String
+  internal_notes: String
+  carrier_name: String
+  vehicle_plate: String
+  crew_members: [MovingCrewMemberInput!]
+  bypass_rules: Boolean
+  send_email: Boolean
+}
+
+input MovingCrewMemberInput {
+  name: String!
+  document: String
+  checked: Boolean
+}
+
+input RescheduleMovingBookingInput {
+  booking_id: String!
+  scheduled_at: DateTime!
+  duration_minutes: Int!
+  bypass_rules: Boolean
+  reason: String
+}
+
+input RejectMovingBookingInput {
+  booking_id: String!
+  reason: String!
+}
+
+input CheckInMovingBookingInput {
+  booking_id: String!
+  elevator_protected: Boolean
+  crew_verified: Boolean
+  carrier_name: String
+  vehicle_plate: String
+  crew_members: [MovingCrewMemberInput!]
+  internal_notes: String
+}
+
+input CompleteMovingBookingInput {
+  booking_id: String!
+  completion_notes: String
+  damage_reported: Boolean
+  damage_notes: String
+}
+
+input UpdateMovingBookingLogisticsInput {
+  booking_id: String!
+  carrier_name: String
+  vehicle_plate: String
+  crew_members: [MovingCrewMemberInput!]
+  notes: String
+  internal_notes: String
+  elevator_protected: Boolean
+  crew_verified: Boolean
+}
+
+input CreateOccurrenceFromMovingDamageInput {
+  booking_id: String!
+  title: String
+  description: String
+}
+
+input UpdateMovingBookingStatusInput {
+  booking_id: String!
+  status: String!
+  reason: String
+}
+
 input CreateMovingBookingInput {
   condo_id: String!
   block_id: String
@@ -4879,16 +5314,31 @@ input CreateMovingBookingInput {
   scheduled_at: DateTime!
   duration_minutes: Int!
   notes: String
+  carrier_name: String
+  vehicle_plate: String
+  crew_members: [MovingCrewMemberInput!]
+  terms_accepted: Boolean
 }
 
-input UpdateMovingBookingStatusInput {
-  booking_id: String!
-  status: String!
+input UpdatePublicMovingLogisticsInput {
+  access_token: String!
+  carrier_name: String
+  vehicle_plate: String
+  crew_members: [MovingCrewMemberInput!]
+  notes: String
+}
+
+input ReschedulePublicMovingBookingInput {
+  access_token: String!
+  scheduled_at: DateTime!
+  duration_minutes: Int!
 }
 
 input CancelMovingBookingPublicInput {
-  booking_id: String!
-  person_email: String!
+  booking_id: String
+  access_token: String
+  person_email: String
+  reason: String
 }
 
 input RegisterPackageInput {
