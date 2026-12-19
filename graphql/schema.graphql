@@ -24,9 +24,16 @@ type OccurrenceResponseViewModel {
   occurrence_id: String!
   files_url: [String!]
   link: String
+  created_at: DateTime!
+  updated_at: DateTime
   condominium_manager: PersonViewModel
   occurrence: OccurrenceViewModel!
 }
+
+"""
+A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
+"""
+scalar DateTime
 
 type CardCategoryCondominiumManagerViewModel {
   id: ID!
@@ -48,11 +55,6 @@ type KanbanCardCommentViewModel {
   created_at: DateTime
   person: PersonViewModel!
 }
-
-"""
-A date-time string at UTC, such as 2019-12-03T09:54:33Z, compliant with the date-time format.
-"""
-scalar DateTime
 
 type KanbanViewModel {
   id: ID!
@@ -123,6 +125,13 @@ type PaginatedKanbanCardsToReportViewModel {
   cards: [KanbanCardViewModel!]!
 }
 
+type KanbanBoardColumnSliceViewModel {
+  column_id: String!
+  total_count: Int!
+  has_more: Boolean!
+  cards: [KanbanCardViewModel!]!
+}
+
 type OccurrenceViewModel {
   id: ID!
   person_name: String!
@@ -180,9 +189,25 @@ type CondoStorageFolderViewModel {
   id: ID!
   name: String!
   parent_path: String!
+  parent_id: String
   full_path: String!
   condo_id: String!
   is_public: Boolean!
+  effective_is_public: Boolean
+  is_system: Boolean
+  system_key: String
+  files_count: Int
+  subfolders_count: Int
+  created_at: DateTime
+  updated_at: DateTime
+}
+
+type CondoAttachmentSubIndexViewModel {
+  status: String!
+  page_count: Int
+  chunk_count: Int!
+  error_message: String
+  indexed_at: DateTime
 }
 
 type CondoAttachmentViewModel {
@@ -191,9 +216,23 @@ type CondoAttachmentViewModel {
   type: CondoAttachmentType!
   url: String!
   folder_path: String
+  folder_id: String
   s3_key: String
+  file_name: String
+  mime_type: String
+  file_size_bytes: Int
+  uploaded_by_person_id: String
+  uploaded_by_name: String
+  condo_name: String
+  file_extension: String
+  file_category: String
   condo_id: String!
   is_public: Boolean!
+  effective_is_public: Boolean
+  inherited_from_folder: Boolean
+  created_at: DateTime
+  updated_at: DateTime
+  sub_index: CondoAttachmentSubIndexViewModel
 }
 
 """Tipo do anexo do condomínio"""
@@ -237,6 +276,17 @@ type CondoAddressViewModel {
   condo: CondoViewModel!
 }
 
+type StructureTermViewModel {
+  preset: String!
+  singular: String
+  plural: String
+}
+
+type CondoStructureLabelsViewModel {
+  group: StructureTermViewModel!
+  unit: StructureTermViewModel!
+}
+
 type CondoViewModel {
   id: ID!
   name: String!
@@ -245,6 +295,7 @@ type CondoViewModel {
   status: String!
   created_by_person_id: String!
   appeal_deadline_days: Int!
+  structure_labels: CondoStructureLabelsViewModel
   createdByPerson: PersonViewModel!
   unities: [UnityViewModel!]
   occurrences: [OccurrenceViewModel!]
@@ -863,6 +914,665 @@ type MobilePackageFormOptions {
   canCreate: Boolean!
 }
 
+type PollOptionViewModel {
+  id: ID!
+  position: Int!
+  label: String!
+  description: String
+  estimated_cost_cents: Int
+  suggestion_id: String
+}
+
+type PollResponseRankViewModel {
+  option_id: String!
+  option_label: String
+  rank_position: Int!
+}
+
+type PollResponseViewModel {
+  id: ID!
+  resident_name: String!
+  resident_email: String!
+  block_id: String
+  block_name: String!
+  unity_id: String
+  unity_name: String!
+  receipt_code: String!
+  yes_no_answer: String
+  comment: String
+  responded_at: DateTime!
+  excluded_at: DateTime
+  excluded_by_name: String
+  exclusion_reason: String
+  is_verified_resident: Boolean!
+  ranks: [PollResponseRankViewModel!]!
+}
+
+type PollEventViewModel {
+  id: ID!
+  type: String!
+  actor_person_id: String
+  actor_name: String
+  details_json: String
+  created_at: DateTime!
+}
+
+type RankDistributionBucketViewModel {
+  position: Int!
+  count: Int!
+  percentage: Float!
+}
+
+type PriorityOptionResultViewModel {
+  option_id: String!
+  label: String!
+  description: String
+  estimated_cost_cents: Int
+  suggestion_id: String
+  rank: Int
+  is_tied: Boolean!
+  tie_broken_by_position: Boolean!
+  score: Int!
+  max_possible_score: Int!
+  priority_index: Float!
+  average_rank: Float
+  rank_std_dev: Float
+  first_place_count: Int!
+  appearances_count: Int!
+  appearances_pct: Float!
+  top_bucket_size: Int!
+  top_bucket_count: Int!
+  top_bucket_pct: Float!
+  consensus_label: String!
+  rank_distribution: [RankDistributionBucketViewModel!]!
+}
+
+type PriorityRankingSummaryViewModel {
+  total_responses: Int!
+  total_options: Int!
+  ranking_depth: Int!
+  is_top_k: Boolean!
+  weights_by_position: [Int!]!
+  leader_option_id: String
+  leader_label: String
+  has_technical_tie_for_first: Boolean!
+  tied_leader_labels: [String!]!
+  items: [PriorityOptionResultViewModel!]!
+}
+
+type YesNoBlockBreakdownViewModel {
+  block_id: String
+  block_name: String!
+  yes_count: Int!
+  no_count: Int!
+  abstain_count: Int!
+  total_responses: Int!
+  yes_pct: Float!
+  no_pct: Float!
+}
+
+type YesNoResultSummaryViewModel {
+  total_responses: Int!
+  valid_votes: Int!
+  yes_count: Int!
+  no_count: Int!
+  abstain_count: Int!
+  yes_pct: Float!
+  no_pct: Float!
+  abstain_pct: Float!
+  yes_valid_pct: Float!
+  no_valid_pct: Float!
+  outcome: String!
+  by_block: [YesNoBlockBreakdownViewModel!]!
+}
+
+type BlockEngagementViewModel {
+  block_id: String
+  block_name: String!
+  responded_units: Int!
+  total_units: Int!
+  engagement_pct: Float!
+}
+
+type PendingUnitViewModel {
+  unity_id: String!
+  unity_name: String!
+  block_id: String
+  block_name: String!
+}
+
+type PollTimelinePointViewModel {
+  date: String!
+  count: Int!
+  cumulative: Int!
+}
+
+type PollEngagementViewModel {
+  total_responses: Int!
+  distinct_units_responded: Int!
+  total_units: Int!
+  pending_units_count: Int!
+  engagement_pct: Float!
+  distinct_blocks_responded: Int!
+  total_blocks: Int!
+  by_block: [BlockEngagementViewModel!]!
+  pending_units: [PendingUnitViewModel!]!
+  timeline: [PollTimelinePointViewModel!]!
+}
+
+type PollViewModel {
+  id: ID!
+  name: String!
+  description: String
+  link: String
+  type: String!
+  status: String!
+  effective_status: String!
+  condo_id: String!
+  condo_name: String!
+  condo_structure_labels: CondoStructureLabelsViewModel
+  condominium_manager_id: String!
+  closing_date: DateTime!
+  closed_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  vote_uniqueness: String!
+  results_visibility: String!
+  allow_abstain: Boolean!
+  allow_comment: Boolean!
+  randomize_options: Boolean!
+  max_ranked_items: Int
+  show_estimated_cost: Boolean!
+  suggestion_links_count: Int!
+  valid_responses_count: Int!
+  excluded_responses_count: Int!
+  total_condo_units: Int!
+  distinct_units_responded: Int!
+  engagement_pct: Float!
+  options: [PollOptionViewModel!]!
+  responses: [PollResponseViewModel!]!
+  events: [PollEventViewModel!]!
+  yes_no_result: YesNoResultSummaryViewModel
+  priority_result: PriorityRankingSummaryViewModel
+  engagement: PollEngagementViewModel
+}
+
+type PaginatedPollsViewModel {
+  items: [PollViewModel!]!
+  total: Int!
+  page: Int!
+  page_size: Int!
+}
+
+type PollsDashboardViewModel {
+  total_polls: Int!
+  open_polls: Int!
+  closing_soon_polls: Int!
+  closed_polls: Int!
+  draft_polls: Int!
+  yes_no_count: Int!
+  priority_count: Int!
+  total_valid_responses: Int!
+  average_engagement_pct: Float!
+}
+
+type PublicPollViewModel {
+  id: ID!
+  name: String!
+  description: String
+  type: String!
+  status: String!
+  effective_status: String!
+  condo_id: String!
+  condo_name: String!
+  condo_structure_labels: CondoStructureLabelsViewModel
+  closing_date: DateTime!
+  closed_at: DateTime
+  created_at: DateTime!
+  vote_uniqueness: String!
+  results_visibility: String!
+  allow_abstain: Boolean!
+  allow_comment: Boolean!
+  randomize_options: Boolean!
+  max_ranked_items: Int
+  show_estimated_cost: Boolean!
+  options: [PollOptionViewModel!]!
+  total_responses: Int!
+  results_published: Boolean!
+  engagement_pct: Float
+  distinct_units_responded: Int
+  total_units: Int
+  yes_no_result: YesNoResultSummaryViewModel
+  priority_result: PriorityRankingSummaryViewModel
+}
+
+type PublicCondoPollsViewModel {
+  open_polls: [PublicPollViewModel!]!
+  published_results_polls: [PublicPollViewModel!]!
+}
+
+type SubmitPollResponseResultViewModel {
+  response_id: ID!
+  receipt_code: String!
+  responded_at: DateTime!
+  public_poll: PublicPollViewModel!
+}
+
+type PublicCondoDocumentsViewModel {
+  folders: [CondoStorageFolderViewModel!]!
+  attachments: [CondoAttachmentViewModel!]!
+  collective_agreement: CondoAttachmentViewModel
+  internal_regulations: CondoAttachmentViewModel
+}
+
+type CondoPortalSettingsViewModel {
+  welcome_title: String
+  welcome_subtitle: String
+  cover_image_url: String
+  show_realizations_budget: Boolean!
+  show_occurrences_cta: Boolean!
+  show_moving_schedule_cta: Boolean!
+  show_anonymous_reports_cta: Boolean!
+  show_manager_profile: Boolean!
+  contact_phone: String
+  contact_email: String
+  office_hours: String
+}
+
+type CondoCustomLinkViewModel {
+  id: ID!
+  label: String!
+  url: String!
+  icon: String!
+  description: String
+}
+
+type CondoBrandingPublicViewModel {
+  logo_url: String
+  issuer_name: String
+  primary_color: String
+  footer_text: String
+}
+
+type CondoPublicManagerProfileViewModel {
+  name: String!
+  avatar_url: String
+  resume_id: String
+  role_label: String
+}
+
+type PublicPortalStatsViewModel {
+  total_realizations: Int!
+  realizations_last_12m: Int!
+  last_updated_at: DateTime
+}
+
+type PublicPortalRealizationViewModel {
+  id: ID!
+  title: String!
+  description: String!
+  topic: String!
+  held_in: DateTime
+  cover_image_url: String!
+  before_cover_url: String
+  before_photos_count: Int!
+  photos_count: Int!
+  comments_count: Int!
+  total_budget_cents: Int
+}
+
+type PublicPortalNpsCampaignViewModel {
+  id: ID!
+  name: String!
+  link: String
+  closing_date: DateTime!
+}
+
+type PublicPortalServicesViewModel {
+  occurrences_enabled: Boolean!
+  moving_schedule_enabled: Boolean!
+  anonymous_reports_enabled: Boolean!
+}
+
+type PublicCondoPortalViewModel {
+  condo_id: ID!
+  condo_name: String!
+  city: String
+  state: String
+  branding: CondoBrandingPublicViewModel
+  portal_settings: CondoPortalSettingsViewModel!
+  custom_links: [CondoCustomLinkViewModel!]!
+  manager_profile: CondoPublicManagerProfileViewModel
+  stats: PublicPortalStatsViewModel!
+  realizations: [PublicPortalRealizationViewModel!]!
+  open_polls: [PublicPollViewModel!]!
+  published_results_polls: [PublicPollViewModel!]!
+  active_nps_campaigns: [PublicPortalNpsCampaignViewModel!]!
+  services: PublicPortalServicesViewModel!
+  documents: PublicCondoDocumentsViewModel!
+}
+
+type CondoOverviewAddressViewModel {
+  id: ID!
+  street: String!
+  number: Int
+  zip_code: String
+  city: String!
+  state: String!
+  country: String!
+}
+
+type CondoOverviewIdentityViewModel {
+  id: ID!
+  name: String!
+  phone: String!
+  document: String!
+  status: String!
+  appeal_deadline_days: Int!
+  structure_labels: CondoStructureLabelsViewModel
+  blocks_count: Int!
+  unities_count: Int!
+  residents_count: Int!
+  address: CondoOverviewAddressViewModel
+  branding: CondoBrandingPublicViewModel
+  portal_settings: CondoPortalSettingsViewModel!
+  custom_links: [CondoCustomLinkViewModel!]!
+  has_internal_regulations: Boolean!
+  has_collective_agreement: Boolean!
+  public_documents_count: Int!
+  has_manager_resume: Boolean!
+  manager_resume_id: String
+  manager_name: String!
+  allowed_features: [String!]!
+}
+
+type CondoOccurrencesKpiViewModel {
+  open_count: Int!
+  without_response_count: Int!
+  pending_manager_count: Int!
+  frozen_count: Int!
+  resolved_period_count: Int!
+  avg_resolution_hours_90d: Float
+}
+
+type CondoTasksKpiViewModel {
+  active_count: Int!
+  overdue_count: Int!
+  due_next_7d_count: Int!
+  completed_30d_count: Int!
+}
+
+type CondoRealizationsKpiViewModel {
+  total_count: Int!
+  period_90d_count: Int!
+  last_12m_count: Int!
+  period_budget_cents: Int!
+  last_realization_at: DateTime
+}
+
+type CondoContractsKpiViewModel {
+  active_count: Int!
+  monthly_commitment_value: Float!
+  expiring_60d_count: Int!
+  readjusting_30d_count: Int!
+}
+
+type CondoNpsKpiViewModel {
+  current_score: Int
+  previous_score: Int
+  delta: Int
+  zone: String!
+  total_responses: Int!
+  promoters_count: Int!
+  neutral_count: Int!
+  detractors_count: Int!
+  open_campaigns_count: Int!
+  latest_campaign_name: String
+  latest_campaign_date: DateTime
+}
+
+type CondoOverviewKpisViewModel {
+  occurrences: CondoOccurrencesKpiViewModel
+  tasks: CondoTasksKpiViewModel
+  realizations: CondoRealizationsKpiViewModel
+  contracts: CondoContractsKpiViewModel
+  nps: CondoNpsKpiViewModel
+}
+
+type CondoAttentionItemViewModel {
+  id: String!
+  kind: String!
+  severity: String!
+  title: String!
+  subtitle: String!
+  href: String!
+  occurred_at: DateTime
+}
+
+type CondoOverviewOccurrenceItemViewModel {
+  id: ID!
+  title: String!
+  category: String!
+  status: String!
+  bucket: String!
+  block_name: String
+  unity_name: String
+  created_at: DateTime!
+  occurrence_at: DateTime
+}
+
+type CondoOverviewContractItemViewModel {
+  id: ID!
+  title: String!
+  supplier_name: String!
+  value: Float!
+  billing_cycle: String!
+  readjustment_index: String!
+  end_date: DateTime
+  next_readjustment_date: DateTime
+  auto_renew: Boolean!
+  alert_reason: String!
+}
+
+type CondoSuggestionsPipelineViewModel {
+  total_active: Int!
+  received_count: Int!
+  under_review_count: Int!
+  quoting_count: Int!
+  in_poll_count: Int!
+  approved_count: Int!
+  in_progress_count: Int!
+  completed_count: Int!
+  estimated_pipeline_cents: Int!
+}
+
+type CondoOverviewPollItemViewModel {
+  id: ID!
+  name: String!
+  type: String!
+  effective_status: String!
+  results_visibility: String!
+  closing_date: DateTime!
+  valid_responses_count: Int!
+  engagement_pct: Float!
+  winner_summary: String
+}
+
+type CondoNpsCampaignPointViewModel {
+  id: ID!
+  name: String!
+  status: String!
+  created_at: DateTime!
+  closing_date: DateTime!
+  score: Int
+  responses_count: Int!
+}
+
+type CondoRoutinePulseViewModel {
+  packages_awaiting_count: Int
+  packages_overdue_7d_count: Int
+  upcoming_movings_7d_count: Int
+  last_patrol_at: DateTime
+  notifications_90d_count: Int
+  fines_90d_count: Int
+  appeals_pending_count: Int
+  open_anonymous_reports_count: Int
+  low_stock_items_count: Int
+  nonconforming_inspections_count: Int
+  residents_promoters_count: Int
+  residents_neutral_count: Int
+  residents_detractors_count: Int
+  residents_owners_count: Int
+  residents_tenants_count: Int
+  notes_count: Int
+}
+
+type CondoPortalStatusSummaryViewModel {
+  realizations_count: Int!
+  open_polls_count: Int!
+  published_results_count: Int!
+  active_nps_count: Int!
+  public_documents_count: Int!
+  has_regiment: Boolean!
+  has_convention: Boolean!
+  moving_schedule_active: Boolean!
+  occurrences_cta_enabled: Boolean!
+  anonymous_reports_cta_enabled: Boolean!
+  custom_links_count: Int!
+  hidden_sections: [String!]!
+}
+
+type CondoExecutiveOverviewViewModel {
+  condo: CondoOverviewIdentityViewModel!
+  kpis: CondoOverviewKpisViewModel!
+  attention_items: [CondoAttentionItemViewModel!]!
+  recent_realizations: [PublicPortalRealizationViewModel!]!
+  recent_occurrences: [CondoOverviewOccurrenceItemViewModel!]!
+  upcoming_contracts: [CondoOverviewContractItemViewModel!]!
+  suggestions_summary: CondoSuggestionsPipelineViewModel
+  recent_polls: [CondoOverviewPollItemViewModel!]!
+  nps_history: [CondoNpsCampaignPointViewModel!]!
+  routine_pulse: CondoRoutinePulseViewModel!
+  portal_status: CondoPortalStatusSummaryViewModel!
+}
+
+type CondoCategoryCountViewModel {
+  category: String!
+  count: Int!
+}
+
+type CondoDossierRealizationsViewModel {
+  total_in_period: Int!
+  total_budget_cents: Int!
+  by_category: [CondoCategoryCountViewModel!]!
+  items: [PublicPortalRealizationViewModel!]!
+}
+
+type CondoDossierOccurrencesViewModel {
+  opened_in_period: Int!
+  resolved_in_period: Int!
+  currently_open: Int!
+  without_response: Int!
+  resolution_rate_pct: Float!
+  avg_resolution_hours: Float
+  by_category: [CondoCategoryCountViewModel!]!
+}
+
+type CondoDossierTasksViewModel {
+  created_in_period: Int!
+  completed_in_period: Int!
+  overdue_now: Int!
+  in_progress_now: Int!
+}
+
+type CondoDossierPollItemViewModel {
+  id: ID!
+  name: String!
+  type: String!
+  effective_status: String!
+  closing_date: DateTime!
+  valid_responses_count: Int!
+  engagement_pct: Float!
+  outcome_headline: String!
+  top_details: [String!]!
+}
+
+type CondoDossierSuggestionItemViewModel {
+  id: ID!
+  title: String!
+  status: String!
+  category: String!
+  estimated_cost_cents: Int
+}
+
+type CondoDossierSuggestionsViewModel {
+  pipeline: CondoSuggestionsPipelineViewModel!
+  highlights: [CondoDossierSuggestionItemViewModel!]!
+}
+
+type CondoDossierContractsViewModel {
+  active_count: Int!
+  monthly_commitment_value: Float!
+  expiring_90d: [CondoOverviewContractItemViewModel!]!
+  readjusting_60d: [CondoOverviewContractItemViewModel!]!
+}
+
+type CondoDossierAssemblyViewModel {
+  id: ID!
+  title: String!
+  type: String!
+  first_call_date: DateTime!
+  first_call_hour: String!
+  place: String
+}
+
+type CondoDossierNoteItemViewModel {
+  id: ID!
+  title: String!
+  description: String!
+  updated_at: DateTime!
+}
+
+type CondoDossierGovernanceViewModel {
+  notifications_in_period: Int
+  fines_in_period: Int
+  fines_total_value: Float
+  appeals_pending_count: Int
+  open_anonymous_reports_count: Int
+  next_assembly: CondoDossierAssemblyViewModel
+  notes: [CondoDossierNoteItemViewModel!]!
+}
+
+type CondoMeetingDossierViewModel {
+  condo_id: ID!
+  condo_name: String!
+  condo_document: String!
+  city: String
+  state: String
+  blocks_count: Int!
+  unities_count: Int!
+  start_date: DateTime!
+  end_date: DateTime!
+  manager_name: String!
+  branding: CondoBrandingPublicViewModel
+  readiness_alerts: [CondoAttentionItemViewModel!]!
+  realizations: CondoDossierRealizationsViewModel
+  occurrences: CondoDossierOccurrencesViewModel
+  tasks: CondoDossierTasksViewModel
+  nps: CondoNpsKpiViewModel
+  nps_history: [CondoNpsCampaignPointViewModel!]!
+  polls: [CondoDossierPollItemViewModel!]!
+  suggestions: CondoDossierSuggestionsViewModel
+  contracts: CondoDossierContractsViewModel
+  governance: CondoDossierGovernanceViewModel!
+}
+
+type UpdateCondoPortalSettingsResultViewModel {
+  condo_id: ID!
+  portal_settings: CondoPortalSettingsViewModel!
+  custom_links: [CondoCustomLinkViewModel!]!
+}
+
 type AnonymousReportResponseViewModel {
   id: ID!
   report_id: String!
@@ -872,6 +1582,14 @@ type AnonymousReportResponseViewModel {
   files_url: [String!]
   created_at: DateTime!
   manager: PersonViewModel
+}
+
+type AnonymousReportEventViewModel {
+  id: ID!
+  event_type: String!
+  actor_name: String
+  metadata_json: String
+  created_at: DateTime!
 }
 
 type AnonymousReportViewModel {
@@ -897,6 +1615,15 @@ type AnonymousReportViewModel {
   incident_at: DateTime
   files_url: [String!]
   internal_notes: String
+  authority_protocol: String
+  protection_checklist_json: String
+  resolution_summary: String
+  created_by_manager_id: String
+  first_response_at: DateTime
+  last_response_at: DateTime
+  last_response_from_reporter: Boolean!
+  responses_count: Int!
+  attachments_count: Int!
   resolved_at: DateTime
   created_at: DateTime!
   updated_at: DateTime!
@@ -906,6 +1633,7 @@ type AnonymousReportViewModel {
   involvedBlock: BlockViewModel
   involvedUnity: UnityViewModel
   responses: [AnonymousReportResponseViewModel!]
+  events: [AnonymousReportEventViewModel!]
   cards: [KanbanCardViewModel!]
 }
 
@@ -935,6 +1663,13 @@ enum AnonymousReportUrgency {
   EMERGENCY
 }
 
+type AnonymousReportPaginatedViewModel {
+  items: [AnonymousReportViewModel!]!
+  total: Int!
+  page: Int!
+  page_size: Int!
+}
+
 type AnonymousReportsDashboardViewModel {
   total: Int!
   pending: Int!
@@ -943,7 +1678,54 @@ type AnonymousReportsDashboardViewModel {
   resolved: Int!
   dismissed: Int!
   domesticViolenceCount: Int!
+  openDomesticViolenceCount: Int!
   emergencyCount: Int!
+  openEmergencyCount: Int!
+  openCriticalCount: Int!
+  awaitingManagerReplyCount: Int!
+  avgFirstResponseHours: Float
+}
+
+type PublicAnonymousReportCondoViewModel {
+  id: ID!
+  name: String!
+}
+
+type PublicAnonymousReportLocationUnitViewModel {
+  id: ID!
+  name: String!
+}
+
+type PublicAnonymousReportResponseViewModel {
+  id: ID!
+  is_from_reporter: Boolean!
+  message: String!
+  files_url: [String!]
+  created_at: DateTime!
+  manager_name: String
+}
+
+type PublicAnonymousReportViewModel {
+  id: ID!
+  protocol: String!
+  condo_id: String!
+  status: AnonymousReportStatus!
+  category: AnonymousReportCategory!
+  urgency: AnonymousReportUrgency!
+  is_identified: Boolean!
+  location_details: String
+  title: String!
+  description: String!
+  incident_at: DateTime
+  files_url: [String!]
+  resolution_summary: String
+  resolved_at: DateTime
+  created_at: DateTime!
+  updated_at: DateTime!
+  condo: PublicAnonymousReportCondoViewModel
+  involvedBlock: PublicAnonymousReportLocationUnitViewModel
+  involvedUnity: PublicAnonymousReportLocationUnitViewModel
+  responses: [PublicAnonymousReportResponseViewModel!]!
 }
 
 type OccurrenceAiTemplateViewModel {
@@ -990,6 +1772,7 @@ type CampaignResponsesViewModel {
   unity_id: String
   grade: String!
   classification_person: String!
+  created_at: DateTime
   campaign: CampaignViewModel!
 }
 
@@ -1021,6 +1804,205 @@ type CampaignViewModel {
   closing_date: DateTime!
 }
 
+type NpsCampaignHighlightViewModel {
+  campaign_id: ID!
+  campaign_name: String!
+  condo_id: String!
+  condo_name: String!
+  nps_score: Int!
+  zone: String!
+  total_responses: Int!
+}
+
+type NpsDashboardViewModel {
+  total_campaigns: Int!
+  open_campaigns: Int!
+  closing_soon_campaigns: Int!
+  closed_campaigns: Int!
+  total_responses: Int!
+  promoters_count: Int!
+  neutral_count: Int!
+  detractors_count: Int!
+  promoters_pct: Float!
+  neutral_pct: Float!
+  detractors_pct: Float!
+  overall_nps_score: Int
+  overall_zone: String!
+  average_engagement_pct: Float!
+  best_campaign: NpsCampaignHighlightViewModel
+  worst_campaign: NpsCampaignHighlightViewModel
+}
+
+type NpsCampaignListItemViewModel {
+  id: ID!
+  name: String!
+  observation: String
+  question: String
+  link: String
+  status: String!
+  effective_status: String!
+  identification_mode: String!
+  one_response_per_unit: Boolean!
+  condo_id: String!
+  condo_name: String!
+  person_id: String!
+  created_at: DateTime!
+  closing_date: DateTime!
+  closed_at: DateTime
+  updated_at: DateTime!
+  total_responses: Int!
+  promoters_count: Int!
+  neutral_count: Int!
+  detractors_count: Int!
+  nps_score: Int
+  zone: String!
+  average_grade: Float
+  distinct_units_responded: Int!
+  total_condo_units: Int!
+  engagement_pct: Float!
+  comments_count: Int!
+}
+
+type PaginatedNpsCampaignsViewModel {
+  items: [NpsCampaignListItemViewModel!]!
+  total: Int!
+  page: Int!
+  page_size: Int!
+}
+
+type NpsGradeBucketViewModel {
+  grade: Int!
+  count: Int!
+  pct: Float!
+  classification: String!
+}
+
+type NpsBlockBreakdownViewModel {
+  block_id: String
+  block_name: String!
+  responses_count: Int!
+  distinct_units_responded: Int!
+  total_block_units: Int!
+  engagement_pct: Float!
+  promoters_count: Int!
+  neutral_count: Int!
+  detractors_count: Int!
+  nps_score: Int
+  zone: String!
+}
+
+type NpsDailyTimelinePointViewModel {
+  date: String!
+  responses_count: Int!
+  cumulative_responses: Int!
+  cumulative_nps_score: Int
+}
+
+type NpsCampaignSummaryViewModel {
+  total_responses: Int!
+  promoters_count: Int!
+  neutral_count: Int!
+  detractors_count: Int!
+  promoters_pct: Float!
+  neutral_pct: Float!
+  detractors_pct: Float!
+  nps_score: Int
+  zone: String!
+  average_grade: Float
+  distinct_units_responded: Int!
+  identified_responses_count: Int!
+  anonymous_responses_count: Int!
+  comments_count: Int!
+  total_condo_units: Int!
+  engagement_pct: Float!
+  grade_distribution: [NpsGradeBucketViewModel!]!
+  block_breakdown: [NpsBlockBreakdownViewModel!]!
+  daily_timeline: [NpsDailyTimelinePointViewModel!]!
+}
+
+type NpsResponseItemViewModel {
+  id: ID!
+  campaign_id: String!
+  person_name: String
+  block_id: String
+  block_name: String
+  unity_id: String
+  unity_name: String
+  is_anonymous: Boolean!
+  comment: String
+  grade: Int!
+  classification_person: String!
+  created_at: DateTime!
+  excluded_at: DateTime
+  exclusion_reason: String
+}
+
+type NpsCampaignDetailViewModel {
+  id: ID!
+  name: String!
+  observation: String
+  question: String
+  resolved_question: String!
+  link: String
+  status: String!
+  effective_status: String!
+  identification_mode: String!
+  one_response_per_unit: Boolean!
+  condo_id: String!
+  condo_name: String!
+  condo_structure_labels: CondoStructureLabelsViewModel
+  person_id: String!
+  created_at: DateTime!
+  closing_date: DateTime!
+  closed_at: DateTime
+  updated_at: DateTime!
+  excluded_responses_count: Int!
+  summary: NpsCampaignSummaryViewModel!
+  responses: [NpsResponseItemViewModel!]!
+}
+
+type PublicNpsBrandingViewModel {
+  logo_url: String
+  issuer_name: String
+  primary_color: String
+  footer_text: String
+}
+
+type PublicNpsBlockViewModel {
+  id: ID!
+  name: String!
+}
+
+type PublicNpsUnityViewModel {
+  id: ID!
+  name: String!
+  block_id: String
+}
+
+type PublicNpsCampaignViewModel {
+  id: ID!
+  name: String!
+  question: String!
+  status: String!
+  effective_status: String!
+  closing_date: DateTime!
+  identification_mode: String!
+  one_response_per_unit: Boolean!
+  condo_id: String!
+  condo_name: String!
+  condo_structure_labels: CondoStructureLabelsViewModel
+  branding: PublicNpsBrandingViewModel
+  blocks: [PublicNpsBlockViewModel!]!
+  unities: [PublicNpsUnityViewModel!]!
+}
+
+type SubmitNpsResponseResultViewModel {
+  response_id: ID!
+  classification_person: String!
+  submitted_at: DateTime!
+  condo_name: String!
+}
+
 type DeviceViewModel {
   id: ID!
   name: String!
@@ -1044,12 +2026,110 @@ type DeviceViewModel {
 type PatrolCheckpointViewModel {
   id: ID!
   patrol_id: String!
+  client_event_id: String
+  kind: String!
+  route_point_id: String
+  route_point_name: String
   latitude: Float!
   longitude: Float!
+  accuracy_meters: Float
+  speed_mps: Float
+  battery_level: Int
+  is_mocked: Boolean!
   label: String
   observations: String
+  photo_url: String
+  photo_thumb_url: String
   recorded_at: DateTime!
   created_at: DateTime!
+}
+
+type PatrolIncidentPhotoViewModel {
+  url: String!
+  thumb_url: String
+  canonical_ref: String!
+  file_name: String
+  mime_type: String
+}
+
+type PatrolIncidentViewModel {
+  id: ID!
+  patrol_id: String!
+  condo_id: String!
+  checkpoint_id: String
+  reported_by_id: String!
+  client_event_id: String
+  title: String!
+  description: String
+  category: String!
+  severity: String!
+  status: String!
+  latitude: Float
+  longitude: Float
+  accuracy_meters: Float
+  location_label: String
+  photos: [PatrolIncidentPhotoViewModel!]!
+  audio_url: String
+  audio_canonical_ref: String
+  audio_duration_seconds: Int
+  audio_mime_type: String
+  audio_transcript: String
+  transcription_status: String!
+  linked_occurrence_id: String
+  acknowledged_by_id: String
+  acknowledged_at: DateTime
+  resolution_notes: String
+  recorded_at: DateTime!
+  created_at: DateTime!
+  reported_by: PersonViewModel
+  acknowledged_by: PersonViewModel
+}
+
+type PatrolRoutePointViewModel {
+  id: ID!
+  route_id: String!
+  condo_id: String!
+  name: String!
+  description: String
+  order_index: Int!
+  qr_token: String!
+  latitude: Float
+  longitude: Float
+  geofence_radius_meters: Int!
+  requires_photo: Boolean!
+}
+
+type PatrolRouteViewModel {
+  id: ID!
+  condo_id: String!
+  name: String!
+  description: String
+  expected_duration_minutes: Int
+  require_sequence: Boolean!
+  is_active: Boolean!
+  schedule_hint: String
+  points_count: Int!
+  points: [PatrolRoutePointViewModel!]!
+  created_at: DateTime!
+}
+
+type PatrolDashboardViewModel {
+  in_progress_count: Int!
+  paused_count: Int!
+  stale_active_count: Int!
+  open_incidents_count: Int!
+  critical_open_incidents_count: Int!
+  completed_period_count: Int!
+  total_period_count: Int!
+  avg_duration_minutes: Float
+  avg_distance_meters: Float
+  avg_manual_checkpoints: Float
+  avg_route_adherence_pct: Float
+}
+
+type PatrolAiAccessViewModel {
+  audio_transcription_enabled: Boolean!
+  reason: String
 }
 
 type PatrolViewModel {
@@ -1057,14 +2137,46 @@ type PatrolViewModel {
   status: String!
   condo_id: String!
   responsible_id: String!
+  route_id: String
+  expected_checkpoints_count: Int
+  total_distance_meters: Float
+  checkpoints_count: Int!
+  manual_checkpoints_count: Int!
+  incidents_count: Int!
+  open_incidents_count: Int!
+  critical_incidents_count: Int!
   started_at: DateTime!
   ended_at: DateTime
   scheduled_at: DateTime
+  paused_at: DateTime
+  total_paused_seconds: Int!
+  net_duration_seconds: Int!
+  is_stale: Boolean!
+  closed_reason: String
+  closed_by_id: String
+  started_from: String
   observations: String
   created_at: DateTime!
   condo: CondoViewModel
   responsible: PersonViewModel
+  route: PatrolRouteViewModel
   checkpoints: [PatrolCheckpointViewModel!]
+  incidents: [PatrolIncidentViewModel!]
+}
+
+type PatrolPaginatedViewModel {
+  items: [PatrolViewModel!]!
+  total: Int!
+  page: Int!
+  page_size: Int!
+  has_more: Boolean!
+}
+
+type PatrolSyncResultViewModel {
+  synced_checkpoints: Int!
+  synced_incidents: Int!
+  skipped_duplicates: Int!
+  patrol: PatrolViewModel!
 }
 
 type MovingSchedulePeriodViewModel {
@@ -1136,37 +2248,151 @@ type PackageEventViewModel {
   id: String!
   type: String!
   actor_person_id: String
+  actor_name: String
   recipient_email: String
   details: String
   occurred_at: DateTime!
 }
 
+type PackageDerivedRefViewModel {
+  id: String!
+  code: String!
+  status: String!
+}
+
 type PackageViewModel {
   id: String!
   condo_id: String!
+  condo_name: String
+  condo_structure_labels: CondoStructureLabelsViewModel
   block_id: String!
   unity_id: String!
   block_name: String
   unity_name: String
   recipient_name: String!
   recipient_email: String!
+  recipient_phone: String
   code: String!
   status: String!
+  package_type: String
+  shelf_location: String
+  carrier: String
+  tracking_code: String
+  notes: String
+  last_email_status: String!
+  last_email_at: DateTime
   registered_by_person_id: String!
+  registered_by_name: String
   registered_at: DateTime!
   picked_up_at: DateTime
   picked_up_by_person_id: String
+  picked_up_by_actor_name: String
   picked_up_by_name: String
   canceled_at: DateTime
   canceled_by_person_id: String
+  canceled_by_name: String
   cancellation_reason: String
   derived_from_package_id: String
+  derived_from_code: String
+  derived_to_packages: [PackageDerivedRefViewModel!]!
   has_notification_attempt: Boolean!
   waiting_minutes: Int!
   photos: [PackagePhotoViewModel!]!
   events: [PackageEventViewModel!]!
+  can_create: Boolean!
+  can_update: Boolean!
   created_at: DateTime!
   updated_at: DateTime!
+}
+
+type PackageListItemViewModel {
+  id: String!
+  condo_id: String!
+  condo_name: String
+  block_id: String!
+  unity_id: String!
+  block_name: String
+  unity_name: String
+  recipient_name: String!
+  recipient_email: String!
+  recipient_phone: String
+  code: String!
+  status: String!
+  package_type: String
+  shelf_location: String
+  carrier: String
+  tracking_code: String
+  notes: String
+  last_email_status: String!
+  last_email_at: DateTime
+  registered_by_name: String
+  registered_at: DateTime!
+  picked_up_at: DateTime
+  picked_up_by_name: String
+  canceled_at: DateTime
+  cancellation_reason: String
+  derived_from_package_id: String
+  derived_from_code: String
+  has_notification_attempt: Boolean!
+  waiting_minutes: Int!
+  cover_photo_url: String
+  photo_count: Int!
+  event_count: Int!
+  unit_awaiting_count: Int!
+  can_create: Boolean!
+  can_update: Boolean!
+}
+
+type PaginatedPackagesViewModel {
+  items: [PackageListItemViewModel!]!
+  total: Int!
+  page: Int!
+  page_size: Int!
+}
+
+type PackagesDashboardViewModel {
+  awaiting_count: Int!
+  received_today_count: Int!
+  overdue_7d_count: Int!
+  email_failed_count: Int!
+  picked_up_today_count: Int!
+  picked_up_total_count: Int!
+  canceled_total_count: Int!
+  avg_pickup_minutes_30d: Int
+}
+
+type PackageFormUnityOptionViewModel {
+  id: String!
+  name: String!
+}
+
+type PackageFormBlockOptionViewModel {
+  id: String!
+  name: String!
+  unities: [PackageFormUnityOptionViewModel!]!
+}
+
+type PackageFormResidentOptionViewModel {
+  id: String!
+  name: String!
+  email: String!
+  phone: String!
+  block_id: String!
+  unity_id: String!
+  block_name: String!
+  unity_name: String!
+}
+
+type PackageFormOptionsViewModel {
+  condo_id: String!
+  condo_name: String!
+  structure_labels: CondoStructureLabelsViewModel
+  blocks: [PackageFormBlockOptionViewModel!]!
+  residents: [PackageFormResidentOptionViewModel!]!
+  recent_shelf_locations: [String!]!
+  recent_carriers: [String!]!
+  can_create: Boolean!
+  can_update: Boolean!
 }
 
 type PriorityItemType {
@@ -1590,10 +2816,25 @@ type OccurrenceDashboardViewModel {
   totalOccurrences: ID!
   totalOpen: Float!
   totalClosed: Float!
+  totalFrozen: Int!
   totalWithoutResponse: Float!
   totalLastResponseWithoutManager: Float!
   avgFirstResponseHours: Float
   avgClosingHours: Float
+}
+
+type CreateCondoWithStructureResultViewModel {
+  condo: CondoViewModel!
+  blocksCreated: Int!
+  unitsCreated: Int!
+}
+
+type BulkCreateCondoStructureResultViewModel {
+  blocksCreated: Int!
+  blocksReused: Int!
+  unitsCreated: Int!
+  unitsSkipped: Int!
+  structureLabels: CondoStructureLabelsViewModel
 }
 
 type RealizationBudgetViewModel {
@@ -1616,10 +2857,16 @@ type RealizationViewModel {
   condo_id: String!
   condominium_manager_id: String!
   held_in: DateTime
+  created_at: DateTime
   condo: CondoViewModel!
   person: PersonViewModel!
   budgets: [RealizationBudgetViewModel!]!
   before_file_urls: [String!]!
+  photos_count: Int!
+  before_photos_count: Int!
+  comments_count: Int!
+  budgets_count: Int!
+  total_budget_cents: Float!
 }
 
 type PaginatedRealizationsToReportViewModel {
@@ -1723,26 +2970,68 @@ type KanbanDashboardViewModel {
   totalExpired: Float!
 }
 
+type ContractEventViewModel {
+  id: ID!
+  contract_id: String!
+  actor_person_id: String
+  actor_name: String
+  type: String!
+  previous_value: Float
+  new_value: Float
+  adjustment_percent: Float
+  previous_end_date: DateTime
+  new_end_date: DateTime
+  note: String
+  attachment_url: String
+  created_at: DateTime!
+}
+
 type ContractViewModel {
   id: ID!
+  title: String
+  description: String
+  category: String
   start_date: DateTime!
+  end_date: DateTime
   period: Float!
   value: Float!
+  billing_cycle: String!
   condition_termination_of_contract: String
   file_urls: [String!]!
+  files_count: Int!
+  events_count: Int!
   readjustment_index: String!
+  auto_renew: Boolean!
+  notice_period_days: Int
+  next_readjustment_date: DateTime
+  terminated_at: DateTime
+  termination_reason: String
   status: String!
   supplier_id: String!
   condo_id: String!
   condominium_manager_id: String!
+  created_at: DateTime
+  updated_at: DateTime
   condominiumManager: PersonViewModel!
   condo: CondoViewModel!
   supplier: SupplierViewModel!
+  events: [ContractEventViewModel!]
 }
 
 type CounterViewModel {
   active: Float!
   inactive: Float!
+}
+
+type ContractsDashboardViewModel {
+  activeCount: Int!
+  inactiveCount: Int!
+  expiringSoonCount: Int!
+  expiredActiveCount: Int!
+  readjustmentSoonCount: Int!
+  totalMonthlyValueCents: Float!
+  totalAnnualValueCents: Float!
+  condosCoveredCount: Int!
 }
 
 type PaginatedContractsViewModel {
@@ -1817,6 +3106,7 @@ type SupplierRatingViewModel {
   condoId: String
   workId: String
   rating: Int
+  created_at: DateTime
   ratedBy: PersonViewModel
 }
 
@@ -1824,19 +3114,64 @@ type SupplierViewModel {
   id: ID!
   name: String!
   company_name: String
-  created_by_person_id: String!
+  created_by_person_id: String
   phone: String
   document: String
+  document_digits: String
   contact_email: String
   avatar_url: String
   site: String
   instagram: String
+  averageRating: Float
+  ratingsCount: Int
   contracts: [ContractViewModel!]!
   addresses: [SupplierAddressViewModel!]
   supplierRelations: [SupplierCategoryRelationViewModel!]
   supplierWorks: [SupplierWorkViewModel!]
   supplierRatings: [SupplierRatingViewModel!]
   createdPerson: PersonViewModel
+}
+
+type ManagedSupplierCondoLinkViewModel {
+  condo_id: String!
+  condo_name: String!
+}
+
+type ManagedSupplierCategoryViewModel {
+  id: String!
+  name: String!
+  slug: String!
+}
+
+type ManagedSupplierViewModel {
+  id: ID!
+  name: String!
+  company_name: String
+  phone: String
+  document: String
+  document_digits: String
+  contact_email: String
+  avatar_url: String
+  site: String
+  instagram: String
+  created_by_person_id: String
+  canEdit: Boolean!
+  hasAddress: Boolean!
+  addresses: [SupplierAddressViewModel!]!
+  categories: [ManagedSupplierCategoryViewModel!]!
+  linkedCondos: [ManagedSupplierCondoLinkViewModel!]!
+  activeContractsCount: Int!
+  totalContractsCount: Int!
+  activeContractsMonthlyValueCents: Float!
+  expiringContractsCount: Int!
+  averageRating: Float
+  ratingsCount: Int!
+}
+
+type SupplierDetailForManagerViewModel {
+  supplier: ManagedSupplierViewModel!
+  contracts: [ContractViewModel!]!
+  ratings: [SupplierRatingViewModel!]!
 }
 
 type CondoSupplierViewModel {
@@ -1847,11 +3182,107 @@ type CondoSupplierViewModel {
   supplier: SupplierViewModel!
 }
 
-type PublicCondoDocumentsViewModel {
-  folders: [CondoStorageFolderViewModel!]!
-  attachments: [CondoAttachmentViewModel!]!
-  collective_agreement: CondoAttachmentViewModel
+type StorageLegacyCandidateViewModel {
+  attachment_id: String!
+  condo_id: String!
+  condo_name: String!
+  title: String!
+  folder_path: String
+  suggested_type: CondoAttachmentType!
+  is_pdf: Boolean!
+}
+
+type StoragePendingCondoSummaryViewModel {
+  condo_id: String!
+  condo_name: String!
+  has_regiment: Boolean!
+  has_convention: Boolean!
+  has_sub_failure: Boolean!
+  regiment_candidate: StorageLegacyCandidateViewModel
+  convention_candidate: StorageLegacyCandidateViewModel
+}
+
+type StorageOfficialDocsSummaryViewModel {
+  official_folder_id: String
+  official_folder_path: String
   internal_regulations: CondoAttachmentViewModel
+  collective_agreement: CondoAttachmentViewModel
+  regiment_candidate: StorageLegacyCandidateViewModel
+  convention_candidate: StorageLegacyCandidateViewModel
+  pending_condos: [StoragePendingCondoSummaryViewModel!]!
+}
+
+type StorageDashboardViewModel {
+  total_files: Int!
+  total_folders: Int!
+  public_files_count: Int!
+  public_folders_count: Int!
+  total_size_bytes: Float!
+  total_condos: Int!
+  official_complete_condos: Int!
+  official_pending_condos: Int!
+  missing_regiment_count: Int!
+  missing_convention_count: Int!
+  sub_indexed_count: Int!
+  sub_processing_count: Int!
+  sub_failed_count: Int!
+  legacy_candidates_count: Int!
+}
+
+type StorageBreadcrumbItemViewModel {
+  label: String!
+  path: String!
+  is_public: Boolean!
+  is_system: Boolean!
+}
+
+type StorageExplorerViewModel {
+  total: Int!
+  page: Int!
+  page_size: Int!
+  current_folder_is_public: Boolean!
+  current_folder_is_system: Boolean!
+  current_folder_id: String
+  breadcrumbs: [StorageBreadcrumbItemViewModel!]!
+  folders: [CondoStorageFolderViewModel!]!
+  all_folders: [CondoStorageFolderViewModel!]!
+  attachments: [CondoAttachmentViewModel!]!
+  official_docs: StorageOfficialDocsSummaryViewModel!
+}
+
+type DeleteFolderResultViewModel {
+  deleted: Boolean!
+  affected_files: Int!
+  deleted_subfolders: Int!
+}
+
+type SyndicRecommendationCondoViewModel {
+  condo_id: String!
+  condo_name: String!
+  action_href: String!
+  action_label: String!
+  context_label: String
+}
+
+type SyndicRecommendationItemViewModel {
+  id: String!
+  category: String!
+  priority: String!
+  source: String!
+  title: String!
+  description: String!
+  cta_label: String!
+  cta_href: String!
+  affected_count: Int!
+  affected_condos: [SyndicRecommendationCondoViewModel!]!
+  generated_at: DateTime!
+}
+
+type SyndicRecommendationsResponseViewModel {
+  total_count: Int!
+  high_priority_count: Int!
+  items: [SyndicRecommendationItemViewModel!]!
+  generated_at: DateTime!
 }
 
 type NotificationResponseViewModel {
@@ -1917,6 +3348,85 @@ type NotificationHistoryByUnityViewModel {
   notifications: [CitedNotificationViewModel!]!
 }
 
+type NotificationDeliveryViewModel {
+  id: ID!
+  channel: NotificationDeliveryChannel!
+  kind: NotificationDeliveryKind!
+  recipient_email: String!
+  subject: String!
+  ses_message_id: String
+  status: NotificationDeliveryStatus!
+  sent_at: DateTime
+  delivered_at: DateTime
+  bounced_at: DateTime
+  complained_at: DateTime
+  first_opened_at: DateTime
+  first_portal_viewed_at: DateTime
+  first_pdf_downloaded_at: DateTime
+  open_count: Int!
+  portal_view_count: Int!
+  pdf_download_count: Int!
+  error_code: String
+  error_message: String
+  created_at: DateTime!
+}
+
+enum NotificationDeliveryChannel {
+  EMAIL
+}
+
+enum NotificationDeliveryKind {
+  INITIAL_SEND
+  RESEND
+  MANAGER_RESPONSE
+  APPEAL_RESOLUTION
+}
+
+enum NotificationDeliveryStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  DELAYED
+  BOUNCED
+  COMPLAINED
+  FAILED
+}
+
+type NotificationDeliveryEventViewModel {
+  id: ID!
+  delivery_id: String
+  event_type: NotificationDeliveryEventType!
+  source: NotificationDeliveryEventSource!
+  occurred_at: DateTime!
+  ip_address: String
+  user_agent: String
+  metadata_json: String
+}
+
+enum NotificationDeliveryEventType {
+  SMTP_ACCEPTED
+  SMTP_FAILED
+  SES_SEND
+  SES_DELIVERY
+  SES_DELAY
+  SES_BOUNCE
+  SES_COMPLAINT
+  SES_OPEN
+  SES_CLICK
+  PORTAL_VIEWED
+  PDF_DOWNLOADED
+  RECEIPT_CONFIRMED
+  RESIDENT_COMMENTED
+  APPEAL_FILED
+}
+
+enum NotificationDeliveryEventSource {
+  SMTP
+  AWS_SES
+  PORTAL
+  SYSTEM
+}
+
 type NotificationViewModel {
   id: ID!
   title: String!
@@ -1925,6 +3435,7 @@ type NotificationViewModel {
   email: String!
   phone: String
   link: String
+  access_token: String
   is_it_a_fine: Boolean
   was_read: Boolean
   value: Float
@@ -1933,6 +3444,8 @@ type NotificationViewModel {
   block_id: String!
   files_url: [String!]
   signed_file: String
+  attachments_count: Int!
+  has_signed_file: Boolean!
   date: DateTime
   hour: String
   proof_has_been_read: NotificationHasBeenReadType
@@ -1946,10 +3459,22 @@ type NotificationViewModel {
   sent_by_person_id: String
   cancelled_by_person_id: String
   admin_review_requested_at: DateTime
+  delivery_status: NotificationDeliveryStatus
+  delivered_at: DateTime
+  bounced_at: DateTime
+  first_viewed_at: DateTime
+  last_viewed_at: DateTime
+  view_count: Int!
+  receipt_confirmed_at: DateTime
   is_within_appeal_period: Boolean!
   days_left_in_appeal: Float
-  recurrence_count: Float!
+  recurrence_count: Int!
+  responses_count: Int!
+  last_response_author_type: NotificationResponseAuthorType
+  last_response_at: DateTime
   cited_notifications: [CitedNotificationViewModel!]
+  deliveries: [NotificationDeliveryViewModel!]
+  delivery_events: [NotificationDeliveryEventViewModel!]
   condo: CondoViewModel!
   responses: [NotificationResponseViewModel!]
   block: BlockViewModel!
@@ -1970,12 +3495,17 @@ type PublicNotificationViewModel {
   status: NotificationStatus!
   sent_at: DateTime
   appeal_deadline_at: DateTime
+  first_viewed_at: DateTime
+  receipt_confirmed_at: DateTime
   is_within_appeal_period: Boolean!
   days_left_in_appeal: Float
   date: DateTime
   hour: String
   files_url: [String!]
   signed_file: String
+  branding_logo_url: String
+  branding_primary_color: String
+  branding_issuer_name: String
   cited_notifications: [CitedNotificationViewModel!]
   responses: [NotificationResponseViewModel!]
   condo: CondoViewModel!
@@ -1994,6 +3524,8 @@ type DocumentTemplateViewModel {
   is_active: Boolean!
   owner_person_id: String!
   created_by_person_id: String!
+  condo_id: String
+  condo_name: String
   created_at: DateTime!
   updated_at: DateTime!
 }
@@ -2100,6 +3632,7 @@ type NotificationCenterViewModel {
   title: String
   content: String
   type: String
+  category: String
   redirect: String
   recipient_id: String!
   responsible_id: String
@@ -2107,6 +3640,17 @@ type NotificationCenterViewModel {
   created_at: DateTime!
   recipient: PersonViewModel
   responsible: PersonViewModel
+}
+
+type UnreadNotificationsCountViewModel {
+  unreadCount: Int!
+}
+
+type PaginatedNotificationsCenterViewModel {
+  items: [NotificationCenterViewModel!]!
+  total: Int!
+  unreadCount: Int!
+  hasMore: Boolean!
 }
 
 type LogViewModel {
@@ -2320,21 +3864,31 @@ type Query {
   getNPSByCondominiumManager(condominium_manager_id: String!): [NPSDataViewModel!]!
   devicesByCondo(condo: String!): [DeviceViewModel!]!
   getPatrolById(patrol_id: String!): PatrolViewModel!
+  getMyActivePatrol(condo_id: String): PatrolViewModel
   listPatrolsByCondo(input: ListPatrolsInput!): [PatrolViewModel!]!
+  fetchPatrolsPaginated(input: FetchPatrolsPaginatedInput!): PatrolPaginatedViewModel!
+  getPatrolsDashboard(input: GetPatrolsDashboardInput): PatrolDashboardViewModel!
+  getPatrolAiAccess: PatrolAiAccessViewModel!
+  listPatrolRoutes(condo_id: String!): [PatrolRouteViewModel!]!
   getMovingScheduleConfigByCondo(condo_id: String!): MovingScheduleConfigViewModel
   listMovingBlackoutsByCondo(condo_id: String!, starts_after: DateTime, starts_before: DateTime): [MovingBlackoutViewModel!]!
   getAvailableMovingSlots(condo_id: String!, date: String!): [MovingAvailableSlotViewModel!]!
   getMovingBookingById(booking_id: String!): MovingBookingViewModel!
   listMovingBookingsByCondo(input: ListMovingBookingsInput!): [MovingBookingViewModel!]!
   listPackages(input: ListPackagesInput!): [PackageViewModel!]!
+  listPackagesPaginated(input: ListPackagesPaginatedInput!): PaginatedPackagesViewModel!
+  getPackagesDashboard(condo_id: String): PackagesDashboardViewModel!
+  getPackageFormOptions(condo_id: String!): PackageFormOptionsViewModel!
+  getAwaitingPackagesByUnity(condo_id: String!, unity_id: String!, exclude_package_id: String): [PackageListItemViewModel!]!
   getPackage(package_id: String!): PackageViewModel!
   listCondoResidents(input: ListCondoResidentsInput!): CondoResidentPageViewModel!
   getCondoResident(resident_id: String!): CondoResidentDetailsViewModel!
+  fetchAnonymousReportsPaginated(input: FetchAnonymousReportsPaginatedInput): AnonymousReportPaginatedViewModel!
   fetchAnonymousReportsByCondominiumManager(person_id: String!, employee_id: String, condo_id: String, status: String, category: String): [AnonymousReportViewModel!]!
   listAnonymousReportsByCondo(condo_id: String!, status: String): [AnonymousReportViewModel!]!
   getAnonymousReportById(id: String!): AnonymousReportViewModel!
-  getAnonymousReportByProtocol(protocol: String!, tracking_token: String): AnonymousReportViewModel!
-  getAnonymousReportsDashboard(person_id: String!, employee_id: String, condo_id: String): AnonymousReportsDashboardViewModel!
+  getAnonymousReportByProtocol(protocol: String!, tracking_token: String): PublicAnonymousReportViewModel!
+  getAnonymousReportsDashboard(person_id: String, employee_id: String, condo_id: String): AnonymousReportsDashboardViewModel!
   listAnonymousReportResponses(report_id: String!): [AnonymousReportResponseViewModel!]!
   listPendingOccurrencesByCondominiumManagerId(person_id: String!): [OccurrenceViewModel!]!
   listOccurrencesByCondo(condo_id: String!): [OccurrenceViewModel!]!
@@ -2353,6 +3907,7 @@ type Query {
   getCondoById(condo_id: String!): CondoViewModel!
   getCondosByPerson(person_id: String!): [CondoViewModel!]!
   fetchCondosPersonHasAccess(person_id: String!, created_by_person_id: String!): [CondoViewModel!]!
+  checkCondoDocumentAvailable(document: String!): Boolean!
   placesByCondo(condo_id: String!): [PlaceViewModel!]!
   placesType: [PlaceTypeViewModel!]!
   getPlacesTypeBySlug(slug: String!): PlaceTypeViewModel!
@@ -2360,7 +3915,7 @@ type Query {
   listPrioritySurveyByCondominiumManagerId(person_id: String!): [PrioritySurveyViewModel!]!
   listPrioritySurveyByCondoId(condo_id: String!): [PrioritySurveyViewModel!]!
   listPendingPrioritySurveyByCondominiumManagerId(person_id: String!): [PrioritySurveyViewModel!]!
-  getPrioritySurveyResults(priority_survey_id: String!): [PrioritySurveyViewModel!]!
+  getPrioritySurveyResults(priority_survey_id: String!): [PrioritySurveyResultType!]!
   getProfileBySlug(slug: String!): ProfileViewModel!
   listRealizationsByPersonId(person_id: String!): [RealizationViewModel!]!
   fetchRealizationsToPanel(person_id: String!): [RealizationViewModel!]!
@@ -2376,6 +3931,15 @@ type Query {
   getRealizationCommentReactionsByReaction(reaction_id: String!): [RealizationCommentReactionViewModel!]!
   getResumeByPersonId(person_id: String!): ResumeViewModel!
   getResumeById(id: String!): ResumeViewModel!
+  listPolls(input: ListPollsInput): PaginatedPollsViewModel!
+  getPollsDashboard(condo_id: String): PollsDashboardViewModel!
+  getPollById(id: String!, include_excluded_responses: Boolean): PollViewModel!
+  getPublicPoll(id: String!): PublicPollViewModel!
+  listPublicPollsByCondo(condo_id: String!): PublicCondoPollsViewModel!
+  listNpsCampaigns(input: ListNpsCampaignsInput): PaginatedNpsCampaignsViewModel!
+  getNpsDashboard(condo_id: String): NpsDashboardViewModel!
+  getNpsCampaignDetail(id: String!, include_excluded: Boolean = false): NpsCampaignDetailViewModel!
+  getPublicNpsCampaign(id: String!): PublicNpsCampaignViewModel!
   getSurveyById(id: String!): SurveyViewModel!
   listPendingSurveyByCondominiumManagerId(person_id: String!): [SurveyViewModel!]!
   listSurveyByCondominiumManagerId(person_id: String!): [SurveyViewModel!]!
@@ -2391,8 +3955,10 @@ type Query {
   kanbanCardRecurrenceTimeline(cardId: String!): [KanbanCardViewModel!]!
   getKanbanCardsByColumn(column_id: String!): [KanbanCardViewModel!]!
   getKanbanCardsByKanban(kanban_id: String!, startDate: String!, endDate: String!, condo_id: String!, title: String!): [KanbanCardViewModel!]!
+  getKanbanBoardCards(data: GetKanbanBoardCardsInput!): [KanbanBoardColumnSliceViewModel!]!
+  getKanbanColumnCardsPaginated(data: GetKanbanColumnCardsPaginatedInput!): KanbanBoardColumnSliceViewModel!
   fetchDoneKanbanCards(personId: String!, condoId: String!, responsible: String!, title: String!, startDate: String!, endDate: String!, page: Float!): PaginatedDoneCardsViewModel!
-  fetchKanbanCardsToReport(personId: String!, condoId: String!, responsible: String!, categoryId: String!, columnId: String!, startDate: String!, endDate: String!, page: Float!): PaginatedKanbanCardsToReportViewModel!
+  fetchKanbanCardsToReport(personId: String!, condoId: String!, responsible: String!, categoryId: String!, columnId: String!, startDate: String!, endDate: String!, page: Float!, kanbanId: String): PaginatedKanbanCardsToReportViewModel!
   fetchKanbanCardsByDeadline(personId: String!, employeeId: String, date: String!, isOverdue: Boolean): [KanbanCardViewModel!]!
   getKanbanCardCommentById(kanban_card_comment_id: String!): KanbanCardCommentViewModel!
   getKanbanCardCommentsByKanbanCard(kanban_card_id: String!): [KanbanCardCommentViewModel!]!
@@ -2404,11 +3970,13 @@ type Query {
   getCardCategoryCondominiumManagerByCategoryId(category_id: String!): [CardCategoryCondominiumManagerViewModel!]!
   getAllSuppliers: [SupplierViewModel!]!
   getSuppliersByPerson(person_id: String!): [SupplierViewModel!]!
+  getManagedSuppliers(condoId: String, search: String, categoryId: String): [ManagedSupplierViewModel!]!
+  getSupplierDetailForManager(supplierId: String!): SupplierDetailForManagerViewModel
   getSupplierByPerson(person_id: String!): SupplierViewModel!
   filterSuppliersByCategories(categoryIds: [String!], subcategoryIds: [String!]): [SupplierViewModel!]!
   getSupplierById(supplier_id: String!): SupplierViewModel!
-  getSupplierByDocument(document: String!): SupplierViewModel!
-  getSupplierByEmail(email: String!): SupplierViewModel!
+  getSupplierByDocument(document: String!): SupplierViewModel
+  getSupplierByEmail(email: String!): SupplierViewModel
   getAllSupplierCategories: [SupplierCategoryViewModel!]!
   getSupplierCategoryById(id: String!): SupplierCategoryViewModel!
   getSupplierCategoryBySlug(slug: String!): SupplierCategoryViewModel!
@@ -2423,21 +3991,25 @@ type Query {
   getContractsByCondo(condo_id: String!): [ContractViewModel!]!
   getContractsBySupplier(supplier_id: String!): [ContractViewModel!]!
   getContractsByCondominiumManager(person_id: String!): [ContractViewModel!]!
-  fetchContractsByParams(personId: String!, condoId: String!, status: String!, readjustmentIndex: String!, supplier: String!, page: Float!): PaginatedContractsViewModel!
-  counterManyContractsByStatus(person_id: String!): CounterViewModel!
+  fetchContractsByParams(personId: String!, condoId: String!, status: String!, readjustmentIndex: String!, supplier: String!, page: Float!, search: String, billingCycle: String, expirationFilter: String, sortBy: String, pageSize: Int): PaginatedContractsViewModel!
+  counterManyContractsByStatus(person_id: String!, condo_id: String): CounterViewModel!
+  getContractsDashboard(condoId: String): ContractsDashboardViewModel!
   getCondoSupplierById(condo_supplier_id: String!): CondoSupplierViewModel!
   getCondoSuppliersByCondo(condo_id: String!): [CondoSupplierViewModel!]!
   getCondoSuppliersByManyCondos(condos_id: [String!]!): [CondoSupplierViewModel!]!
   getCondoSuppliersBySupplier(supplier_id: String!): [CondoSupplierViewModel!]!
   getCondoAttachmentsByCondo(condo_id: String!): [CondoAttachmentViewModel!]!
+  getStorageDashboard(condo_id: String): StorageDashboardViewModel!
+  fetchStorageExplorer(input: FetchStorageExplorerInput): StorageExplorerViewModel!
   getPublicCondoDocuments(condo_id: String!, folder_path: String): PublicCondoDocumentsViewModel!
   fetchCondoAttachmentsByParams(personId: String!, condoId: String!, page: Float!, folderPath: String): PaginatedCondoAttachmentViewModel!
+  getSyndicRecommendations: SyndicRecommendationsResponseViewModel!
   getNotificationsByCondo(condo_id: String!): [NotificationViewModel!]!
   getNotificationsByManyCondos(condos_id: [String!]!): [NotificationViewModel!]!
   getNotificationHistoryByUnity(condo_id: String!, block_id: String!, unity_id: String!, exclude_notification_id: String): NotificationHistoryByUnityViewModel!
   getNotificationById(notification_id: String!): NotificationViewModel!
   getNotificationByAccessToken(access_token: String!): PublicNotificationViewModel!
-  fetchDocumentTemplates: [DocumentTemplateViewModel!]!
+  fetchDocumentTemplates(condo_id: String): [DocumentTemplateViewModel!]!
   getDocumentTemplateById(template_id: String!): DocumentTemplateViewModel!
   notificationTemplateShortcuts: [NotificationTemplateShortcutViewModel!]!
   getNotificationBrandingSettings(condo_id: String!): NotificationBrandingSettingsViewModel
@@ -2470,6 +4042,8 @@ type Query {
   fetchNotesByParams(personId: String!, condoId: String!, page: Float!): PaginatedNotesViewModel!
   fetchNotesByManyCondos(condos_id: [String!]!): [NotesViewModel!]!
   getNoteById(note_id: String!): NotesViewModel!
+  getMyUnreadNotificationsCount: UnreadNotificationsCountViewModel!
+  getMyNotifications(page: Int, limit: Int, onlyUnread: Boolean, category: String): PaginatedNotificationsCenterViewModel!
   fetchNotificationsByRecipient(recipient_id: String!): [NotificationCenterViewModel!]!
   fetchNotifications(recipient_id: String!, page: Float!): [NotificationCenterViewModel!]!
   getNotificationCenterById(notification_id: String!): NotificationCenterViewModel!
@@ -2533,6 +4107,9 @@ type Query {
   consumablePlaceOverview(place_id: String!): ConsumablePlaceOverviewViewModel!
   consumableWithdrawalRequests(input: ListConsumableRequestsInput!): ConsumableWithdrawalRequestListViewModel!
   consumableMovements(input: ListConsumableMovementsInput!): ConsumableMovementListViewModel!
+  getPublicCondoPortal(condo_id: String!): PublicCondoPortalViewModel!
+  getCondoExecutiveOverview(condo_id: String!, period_days: Int): CondoExecutiveOverviewViewModel!
+  getCondoMeetingDossier(input: CondoMeetingDossierInput!): CondoMeetingDossierViewModel!
   mobileMe: MobileSessionPerson!
 }
 
@@ -2540,6 +4117,29 @@ input ListPatrolsInput {
   condo_id: String!
   status: String
   responsible_id: String
+  started_after: DateTime
+  started_before: DateTime
+}
+
+input FetchPatrolsPaginatedInput {
+  condo_id: String
+  status: String
+  responsible_id: String
+  route_id: String
+  has_incidents: Boolean
+  open_incidents_only: Boolean
+  stale_only: Boolean
+  incident_severity: String
+  search: String
+  started_after: DateTime
+  started_before: DateTime
+  sort: String
+  page: Int
+  page_size: Int
+}
+
+input GetPatrolsDashboardInput {
+  condo_id: String
   started_after: DateTime
   started_before: DateTime
 }
@@ -2560,11 +4160,106 @@ input ListPackagesInput {
   search: String
 }
 
+input ListPackagesPaginatedInput {
+  condo_id: String
+  status: String
+  block_id: String
+  unity_id: String
+  aging: String
+  email_status: String
+  package_type: String
+  has_photos: Boolean
+  shelf_location: String
+  date_from: String
+  date_to: String
+  date_field: String
+  search: String
+  sort_by: String
+  page: Int
+  page_size: Int
+}
+
 input ListCondoResidentsInput {
   condo_id: String!
   search: String
   relationship: String
   page: Int
+}
+
+input FetchAnonymousReportsPaginatedInput {
+  condo_id: String
+  status: String
+  category: String
+  urgency: AnonymousReportUrgency
+  is_identified: Boolean
+  awaiting_manager_reply: Boolean
+  has_attachments: Boolean
+  critical_only: Boolean
+  involved_block_id: String
+  involved_unity_id: String
+  date_from: String
+  date_to: String
+  search: String
+  sort_by: String
+  page: Int
+  page_size: Int
+}
+
+input ListPollsInput {
+  condo_id: String
+  type: String
+  status: String
+  search: String
+  only_with_suggestions: Boolean
+  sort_by: String
+  page: Int
+  page_size: Int
+}
+
+input ListNpsCampaignsInput {
+  condo_id: String
+  status: String
+  zone: String
+  search: String
+  sort_by: String
+  page: Int = 1
+  page_size: Int = 20
+}
+
+input GetKanbanBoardCardsInput {
+  kanban_id: String!
+  startDate: String
+  endDate: String
+  condo_id: String! = "all"
+  responsible_id: String! = "all"
+  category_ids: [String!]
+  title: String! = "all"
+  per_column_limit: Int = 40
+  done_limit: Int = 5
+}
+
+input GetKanbanColumnCardsPaginatedInput {
+  column_id: String!
+  startDate: String
+  endDate: String
+  condo_id: String! = "all"
+  responsible_id: String! = "all"
+  category_ids: [String!]
+  title: String! = "all"
+  limit: Int = 40
+  offset: Int = 0
+}
+
+input FetchStorageExplorerInput {
+  condo_id: String
+  folder_path: String
+  search: String
+  visibility: String
+  category: String
+  sub_status: String
+  sort_by: String
+  page: Int = 1
+  page_size: Int = 20
 }
 
 input GetPersonPermissionByParamsInput {
@@ -2611,6 +4306,12 @@ input ListConsumableMovementsInput {
   offset: Int
 }
 
+input CondoMeetingDossierInput {
+  condo_id: String!
+  start_date: DateTime!
+  end_date: DateTime!
+}
+
 type Mutation {
   createBlock(data: CreateBlockInput!): BlockViewModel!
   createManyBlocks(data: CreateManyBlocksInput!): Boolean!
@@ -2626,8 +4327,16 @@ type Mutation {
   updateDevice(data: UpdateDeviceInput!): DeviceViewModel!
   startPatrol(input: StartPatrolInput!): PatrolViewModel!
   addPatrolCheckpoint(input: AddPatrolCheckpointInput!): PatrolCheckpointViewModel!
+  scanPatrolQr(input: ScanPatrolQrInput!): PatrolCheckpointViewModel!
   endPatrol(input: EndPatrolInput!): PatrolViewModel!
+  forceEndPatrol(input: ForceEndPatrolInput!): PatrolViewModel!
   updatePatrolStatus(input: UpdatePatrolStatusInput!): PatrolViewModel!
+  createPatrolIncident(input: CreatePatrolIncidentInput!): PatrolIncidentViewModel!
+  updatePatrolIncident(input: UpdatePatrolIncidentInput!): PatrolIncidentViewModel!
+  escalatePatrolIncidentToOccurrence(input: EscalatePatrolIncidentInput!): PatrolIncidentViewModel!
+  syncPatrolEvents(input: SyncPatrolEventsInput!): PatrolSyncResultViewModel!
+  upsertPatrolRoute(input: UpsertPatrolRouteInput!): PatrolRouteViewModel!
+  deletePatrolRoute(route_id: String!): Boolean!
   saveMovingScheduleConfig(input: SaveMovingScheduleConfigInput!): MovingScheduleConfigViewModel!
   createMovingBlackout(input: CreateMovingBlackoutInput!): MovingBlackoutViewModel!
   deleteMovingBlackout(input: DeleteMovingBlackoutInput!): Boolean!
@@ -2636,6 +4345,8 @@ type Mutation {
   cancelMovingBookingPublic(input: CancelMovingBookingPublicInput!): MovingBookingViewModel!
   registerPackage(input: RegisterPackageInput!): PackageViewModel!
   pickupPackage(input: PickupPackageInput!): PackageViewModel!
+  pickupPackagesBatch(input: PickupPackagesBatchInput!): [PackageViewModel!]!
+  resendPackageNotification(input: ResendPackageNotificationInput!): PackageViewModel!
   cancelPackage(input: CancelPackageInput!): PackageViewModel!
   derivePackage(input: DerivePackageInput!): PackageViewModel!
   createCondoResident(input: CreateCondoResidentInput!): CondoResidentViewModel!
@@ -2647,8 +4358,11 @@ type Mutation {
   previewCondoResidentImport(input: CondoResidentImportInput!): CondoResidentImportResultViewModel!
   importCondoResidents(input: CondoResidentImportInput!): CondoResidentImportResultViewModel!
   createAnonymousReport(data: CreateAnonymousReportInput!): AnonymousReportViewModel!
+  createAnonymousReportByManager(data: CreateAnonymousReportInput!): AnonymousReportViewModel!
   updateAnonymousReportStatus(data: UpdateAnonymousReportStatusInput!): AnonymousReportViewModel!
   updateAnonymousReportInternalNotes(data: UpdateAnonymousReportInternalNotesInput!): AnonymousReportViewModel!
+  updateAnonymousReportTriage(data: UpdateAnonymousReportTriageInput!): AnonymousReportViewModel!
+  updateAnonymousReportProtectionChecklist(data: UpdateAnonymousReportProtectionChecklistInput!): AnonymousReportViewModel!
   createAnonymousReportManagerResponse(data: CreateAnonymousReportManagerResponseInput!): AnonymousReportResponseViewModel!
   createAnonymousReportPublicResponse(data: CreateAnonymousReportPublicResponseInput!): AnonymousReportResponseViewModel!
   createOccurrence(data: CreateOccurrenceInput!): OccurrenceViewModel!
@@ -2680,6 +4394,9 @@ type Mutation {
   createCondo(data: CreateCondoInput!): CondoViewModel!
   updateCondo(data: UpdateCondoInput!): CondoViewModel!
   deleteCondo(condo_id: String!): Boolean!
+  createCondoWithStructure(data: CreateCondoWithStructureInput!): CreateCondoWithStructureResultViewModel!
+  bulkCreateCondoStructure(data: BulkCreateCondoStructureInput!): BulkCreateCondoStructureResultViewModel!
+  updateCondoStructureLabels(data: UpdateCondoStructureLabelsInput!): CondoViewModel!
   createPlace(data: CreatePlaceInput!): PlaceViewModel!
   deletePlace(data: DeletePlaceInput!): Boolean!
   updatePlace(data: UpdatePlaceInput!): PlaceViewModel!
@@ -2704,6 +4421,23 @@ type Mutation {
   updateRealizationCommentReaction(data: UpdateRealizationCommentReactionInput!): RealizationCommentReactionViewModel!
   deleteRealizationCommentReaction(realization_comment_reaction_id: String!): Boolean!
   createOrUpdateResume(data: CreateOrUpdateResumeInput!): ResumeViewModel!
+  createPoll(data: CreatePollInput!): PollViewModel!
+  updatePoll(data: UpdatePollInput!): PollViewModel!
+  duplicatePoll(poll_id: String!, link_base: String): PollViewModel!
+  closePoll(poll_id: String!): PollViewModel!
+  reopenPoll(data: ReopenPollInput!): PollViewModel!
+  updatePollResultsVisibility(data: UpdatePollResultsVisibilityInput!): PollViewModel!
+  invalidatePollResponse(data: InvalidatePollResponseInput!): PollResponseViewModel!
+  excludePoll(poll_id: String!): Boolean!
+  submitPollResponse(data: SubmitPollResponseInput!): SubmitPollResponseResultViewModel!
+  submitNpsResponse(data: SubmitNpsResponseInput!): SubmitNpsResponseResultViewModel!
+  createNpsCampaign(data: CreateNpsCampaignInput!): NpsCampaignListItemViewModel!
+  updateNpsCampaign(data: UpdateNpsCampaignInput!): NpsCampaignDetailViewModel!
+  closeNpsCampaign(campaign_id: String!): Boolean!
+  reopenNpsCampaign(data: ReopenNpsCampaignInput!): NpsCampaignDetailViewModel!
+  duplicateNpsCampaign(data: DuplicateNpsCampaignInput!): NpsCampaignListItemViewModel!
+  deleteNpsCampaign(campaign_id: String!): Boolean!
+  deleteNpsResponse(data: DeleteNpsResponseInput!): Boolean!
   createSurvey(data: CreateSurveyInput!): SurveyViewModel!
   createSurveyResponse(data: CreateSurveyResponseInput!): SurveyViewModel!
   deleteSurveyResponse(data: DeleteSurveyInput!): SurveyViewModel!
@@ -2739,6 +4473,7 @@ type Mutation {
   deleteCardCategoryCondominiumManager(data: DeleteCardCategoryCondominiumManagerInput!): Boolean!
   createSupplier(data: CreateSupplierInput!): SupplierViewModel!
   updateSupplier(data: UpdateSupplierInput!): SupplierViewModel!
+  setSupplierCategories(supplierId: String!, categoryIds: [String!]!): Boolean!
   deleteSupplier(data: DeleteSupplierInput!): Boolean!
   createSupplierCategory(data: CreateSupplierCategoryInput!): SupplierCategoryViewModel!
   updateSupplierCategory(data: UpdateSupplierCategoryInput!): SupplierCategoryViewModel!
@@ -2756,14 +4491,20 @@ type Mutation {
   updateSupplierRating(data: UpdateSupplierRatingInput!): SupplierRatingViewModel!
   createContract(data: CreateContractInput!): ContractViewModel!
   updateContract(data: UpdateContractInput!): ContractViewModel!
-  inactiveContract(contract_id: String!, status: String!): ContractViewModel!
+  inactiveContract(contract_id: String!, status: String!, reason: String): ContractViewModel!
+  renewOrReadjustContract(data: RenewContractInput!): ContractViewModel!
   deleteContract(contract_id: String!): Boolean!
   createCondoSupplier(data: CreateCondoSupplierInput!): CondoSupplierViewModel!
+  unlinkCondoSupplier(supplier_id: String!, condo_id: String!): Boolean!
+  syncCondoSupplierLinks(data: SyncCondoSupplierLinksInput!): Boolean!
   createCondoAttachment(data: CreateCondoAttachmentInput!): CondoAttachmentViewModel!
   updateCondoAttachment(data: UpdateCondoAttachmentInput!): CondoAttachmentViewModel!
   deleteCondoAttachment(condo_attachment_id: String!): Boolean!
   createCondoStorageFolder(data: CreateCondoStorageFolderInput!): CondoStorageFolderViewModel!
   updateCondoStorageFolder(data: UpdateCondoStorageFolderInput!): CondoStorageFolderViewModel!
+  deleteCondoStorageFolder(data: DeleteCondoStorageFolderInput!): DeleteFolderResultViewModel!
+  moveCondoAttachments(data: MoveCondoAttachmentsInput!): Int!
+  promoteAttachmentToOfficial(data: PromoteAttachmentToOfficialInput!): CondoAttachmentViewModel!
   createNotification(data: CreateNotificationInput!): NotificationViewModel!
   createNotificationFromOccurrence(data: CreateNotificationFromOccurrenceInput!): NotificationViewModel!
   submitNotificationForAdminReview(data: SubmitNotificationForAdminReviewInput!): NotificationViewModel!
@@ -2813,6 +4554,9 @@ type Mutation {
   deleteNote(note_id: String!): Boolean!
   sendNotification(data: SendNotificationInput!): NotificationCenterViewModel!
   readNotification(notification_id: String!): NotificationCenterViewModel!
+  toggleNotificationRead(notification_id: String!, read: Boolean!): NotificationCenterViewModel!
+  markAllNotificationsAsRead(category: String): Int!
+  dismissNotification(notification_id: String!): Boolean!
   createLog(data: CreateLogInput!): LogViewModel!
   subscribeToPushNotifications(subscription: SubscriptionInput!): Boolean!
   getPersonInfoByToken(data: GetPersonInfoByTokenInput!): PersonInfo!
@@ -2889,6 +4633,7 @@ type Mutation {
   approveConsumableWithdrawalRequest(input: ApproveConsumableWithdrawalRequestInput!): ConsumableWithdrawalRequestViewModel!
   rejectConsumableWithdrawalRequest(input: RejectConsumableWithdrawalRequestInput!): ConsumableWithdrawalRequestViewModel!
   cancelConsumableWithdrawalRequest(request_id: String!): ConsumableWithdrawalRequestViewModel!
+  updateCondoPortalSettings(input: UpdateCondoPortalSettingsInput!): UpdateCondoPortalSettingsResultViewModel!
   createMobileSession(data: CreateAuthInput!): MobileAuth!
   refreshMobileSession(data: RefreshTokenClientSideInput!): MobileTokens!
   revokeMobileSession(refreshToken: String!): Boolean!
@@ -2967,17 +4712,40 @@ input UpdateDeviceInput {
 
 input StartPatrolInput {
   condo_id: String!
-  responsible_id: String!
+  responsible_id: String
+  route_id: String
   observations: String
   scheduled_at: DateTime
+  started_from: String
 }
 
 input AddPatrolCheckpointInput {
   patrol_id: String!
+  client_event_id: String
+  kind: String
+  route_point_id: String
+  qr_token: String
   latitude: Float!
   longitude: Float!
+  accuracy_meters: Float
+  speed_mps: Float
+  battery_level: Int
+  is_mocked: Boolean
   label: String
   observations: String
+  photo_url: String
+  recorded_at: DateTime
+}
+
+input ScanPatrolQrInput {
+  patrol_id: String!
+  qr_token: String!
+  latitude: Float
+  longitude: Float
+  accuracy_meters: Float
+  observations: String
+  photo_url: String
+  client_event_id: String
   recorded_at: DateTime
 }
 
@@ -2986,9 +4754,85 @@ input EndPatrolInput {
   observations: String
 }
 
+input ForceEndPatrolInput {
+  patrol_id: String!
+  reason: String
+  observations: String
+}
+
 input UpdatePatrolStatusInput {
   patrol_id: String!
   status: String!
+}
+
+input CreatePatrolIncidentInput {
+  patrol_id: String!
+  checkpoint_id: String
+  client_event_id: String
+  title: String
+  description: String
+  category: String
+  severity: String
+  latitude: Float
+  longitude: Float
+  accuracy_meters: Float
+  location_label: String
+  photos: [PatrolIncidentPhotoInput!]
+  audio_canonical_ref: String
+  audio_duration_seconds: Int
+  audio_mime_type: String
+  audio_transcript: String
+  transcription_status: String
+  auto_create_occurrence: Boolean
+  recorded_at: DateTime
+}
+
+input PatrolIncidentPhotoInput {
+  canonical_ref: String!
+  file_name: String
+  mime_type: String
+  size_bytes: Int
+}
+
+input UpdatePatrolIncidentInput {
+  incident_id: String!
+  status: String!
+  resolution_notes: String
+}
+
+input EscalatePatrolIncidentInput {
+  incident_id: String!
+  title: String
+  description: String
+}
+
+input SyncPatrolEventsInput {
+  patrol_id: String!
+  checkpoints: [AddPatrolCheckpointInput!]
+  incidents: [CreatePatrolIncidentInput!]
+}
+
+input UpsertPatrolRouteInput {
+  id: String
+  condo_id: String!
+  name: String!
+  description: String
+  expected_duration_minutes: Int
+  require_sequence: Boolean
+  is_active: Boolean
+  schedule_hint: String
+  points: [UpsertPatrolRoutePointInput!]
+}
+
+input UpsertPatrolRoutePointInput {
+  id: String
+  name: String!
+  description: String
+  order_index: Int
+  latitude: Float
+  longitude: Float
+  geofence_radius_meters: Int
+  requires_photo: Boolean
 }
 
 input SaveMovingScheduleConfigInput {
@@ -3053,12 +4897,30 @@ input RegisterPackageInput {
   unity_id: String!
   recipient_name: String!
   recipient_email: String!
+  recipient_phone: String
+  package_type: String
+  shelf_location: String
+  carrier: String
+  tracking_code: String
+  notes: String
   photo_urls: [String!]
 }
 
 input PickupPackageInput {
   package_id: String!
   picked_up_by_name: String
+  send_receipt_email: Boolean
+}
+
+input PickupPackagesBatchInput {
+  package_ids: [String!]!
+  picked_up_by_name: String
+  send_receipt_email: Boolean
+}
+
+input ResendPackageNotificationInput {
+  package_id: String!
+  kind: String
 }
 
 input CancelPackageInput {
@@ -3072,6 +4934,12 @@ input DerivePackageInput {
   unity_id: String!
   recipient_name: String!
   recipient_email: String!
+  recipient_phone: String
+  package_type: String
+  shelf_location: String
+  carrier: String
+  tracking_code: String
+  notes: String
 }
 
 input CreateCondoResidentInput {
@@ -3137,11 +5005,14 @@ input CreateAnonymousReportInput {
   description: String!
   incident_at: DateTime
   files_url: [String!]
+  internal_notes: String
 }
 
 input UpdateAnonymousReportStatusInput {
   id: String!
   status: AnonymousReportStatus!
+  resolution_summary: String
+  authority_protocol: String
 }
 
 input UpdateAnonymousReportInternalNotesInput {
@@ -3149,10 +5020,27 @@ input UpdateAnonymousReportInternalNotesInput {
   internal_notes: String!
 }
 
+input UpdateAnonymousReportTriageInput {
+  id: String!
+  category: AnonymousReportCategory
+  urgency: AnonymousReportUrgency
+  authority_protocol: String
+  involved_block_id: String
+  involved_unity_id: String
+  location_details: String
+}
+
+input UpdateAnonymousReportProtectionChecklistInput {
+  id: String!
+  item_key: String!
+  checked: Boolean!
+}
+
 input CreateAnonymousReportManagerResponseInput {
   report_id: String!
   message: String!
   files_url: [String!]
+  next_status: AnonymousReportStatus
 }
 
 input CreateAnonymousReportPublicResponseInput {
@@ -3336,6 +5224,47 @@ input UpdateCondoInput {
   appeal_deadline_days: Int
 }
 
+input CreateCondoWithStructureInput {
+  name: String!
+  document: String!
+  phone: String!
+  structure_labels: CondoStructureLabelsInput
+  blocks: [StructureBlockItemInput!]!
+}
+
+input CondoStructureLabelsInput {
+  group: StructureTermInput
+  unit: StructureTermInput
+}
+
+input StructureTermInput {
+  preset: String!
+  singular: String
+  plural: String
+}
+
+input StructureBlockItemInput {
+  name: String!
+  floors: Int
+  units: [StructureUnitItemInput!]!
+}
+
+input StructureUnitItemInput {
+  name: String!
+  floor: Int
+}
+
+input BulkCreateCondoStructureInput {
+  condo_id: String!
+  structure_labels: CondoStructureLabelsInput
+  blocks: [StructureBlockItemInput!]!
+}
+
+input UpdateCondoStructureLabelsInput {
+  condo_id: String!
+  structure_labels: CondoStructureLabelsInput
+}
+
 input CreatePlaceInput {
   name: String!
   place_type_id: String
@@ -3492,6 +5421,122 @@ input CreateOrUpdateResumeInput {
 input InformationTypeInput {
   title: String!
   description: String!
+}
+
+input CreatePollInput {
+  condo_id: String!
+  type: String!
+  name: String!
+  description: String
+  closing_date: DateTime!
+  status: String
+  vote_uniqueness: String
+  results_visibility: String
+  allow_abstain: Boolean
+  allow_comment: Boolean
+  randomize_options: Boolean
+  max_ranked_items: Int
+  show_estimated_cost: Boolean
+  link_base: String
+  update_suggestion_status: Boolean
+  options: [PollOptionInput!]
+}
+
+input PollOptionInput {
+  id: String
+  label: String!
+  description: String
+  estimated_cost_cents: Int
+  suggestion_id: String
+}
+
+input UpdatePollInput {
+  poll_id: String!
+  name: String
+  description: String
+  closing_date: DateTime
+  status: String
+  vote_uniqueness: String
+  results_visibility: String
+  allow_abstain: Boolean
+  allow_comment: Boolean
+  randomize_options: Boolean
+  max_ranked_items: Int
+  show_estimated_cost: Boolean
+  options: [PollOptionInput!]
+}
+
+input ReopenPollInput {
+  poll_id: String!
+  new_closing_date: DateTime!
+}
+
+input UpdatePollResultsVisibilityInput {
+  poll_id: String!
+  results_visibility: String!
+}
+
+input InvalidatePollResponseInput {
+  poll_id: String!
+  response_id: String!
+  reason: String
+}
+
+input SubmitPollResponseInput {
+  poll_id: String!
+  resident_name: String!
+  resident_email: String!
+  block_id: String!
+  unity_id: String!
+  yes_no_answer: String
+  ranked_option_ids: [String!]
+  comment: String
+}
+
+input SubmitNpsResponseInput {
+  campaign_id: String!
+  grade: Int!
+  comment: String
+  is_anonymous: Boolean
+  person_name: String
+  block_id: String
+  unity_id: String
+}
+
+input CreateNpsCampaignInput {
+  name: String!
+  condo_id: String!
+  closing_date: DateTime!
+  observation: String
+  question: String
+  identification_mode: String
+  one_response_per_unit: Boolean = false
+}
+
+input UpdateNpsCampaignInput {
+  campaign_id: String!
+  name: String
+  closing_date: DateTime
+  observation: String
+  question: String
+  identification_mode: String
+  one_response_per_unit: Boolean
+}
+
+input ReopenNpsCampaignInput {
+  campaign_id: String!
+  closing_date: DateTime!
+}
+
+input DuplicateNpsCampaignInput {
+  campaign_id: String!
+  target_condo_id: String
+  closing_date: DateTime
+}
+
+input DeleteNpsResponseInput {
+  response_id: String!
+  reason: String
 }
 
 input CreateSurveyInput {
@@ -3683,17 +5728,19 @@ input DeleteCardCategoryCondominiumManagerInput {
 input CreateSupplierInput {
   name: String!
   company_name: String
-  created_by_person_id: String!
+  created_by_person_id: String
   phone: String
   document: String
   contact_email: String
   site: String
   instagram: String
+  condo_ids: [String!]
+  category_ids: [String!]
 }
 
 input UpdateSupplierInput {
   supplier_id: String!
-  created_by_person_id: String!
+  created_by_person_id: String
   name: String
   company_name: String
   person_name: String
@@ -3703,11 +5750,12 @@ input UpdateSupplierInput {
   avatar_url: String
   site: String
   instagram: String
+  category_ids: [String!]
 }
 
 input DeleteSupplierInput {
   supplier_id: String!
-  created_by_person_id: String!
+  created_by_person_id: String
 }
 
 input CreateSupplierCategoryInput {
@@ -3787,7 +5835,7 @@ input DeleteSupplierWorkInput {
 }
 
 input CreateSupplierRatingInput {
-  ratedById: String!
+  ratedById: String
   description: String
   supplierId: String!
   condoId: String
@@ -3801,32 +5849,66 @@ input UpdateSupplierRatingInput {
 }
 
 input CreateContractInput {
+  title: String
+  description: String
+  category: String
   start_date: DateTime!
+  end_date: DateTime
   period: Float!
   value: Float!
+  billing_cycle: String
   file_urls: [String!]!
   condition_termination_of_contract: String
   readjustment_index: String!
+  auto_renew: Boolean
+  notice_period_days: Int
+  next_readjustment_date: DateTime
   supplier_id: String!
   condo_id: String!
-  condominium_manager_id: String!
+  condominium_manager_id: String
 }
 
 input UpdateContractInput {
   contract_id: String!
+  title: String
+  description: String
+  category: String
   start_date: DateTime
+  end_date: DateTime
   period: Float
   value: Float
+  billing_cycle: String
   file_urls: [String!]
   condition_termination_of_contract: String
   readjustment_index: String
+  auto_renew: Boolean
+  notice_period_days: Int
+  next_readjustment_date: DateTime
+  termination_reason: String
   status: String
   supplier_id: String
+}
+
+input RenewContractInput {
+  contract_id: String!
+  new_value: Float
+  adjustment_percent: Float
+  add_period_months: Int
+  new_end_date: DateTime
+  new_next_readjustment_date: DateTime
+  readjustment_index: String
+  note: String
+  attachment_url: String
 }
 
 input CreateCondoSupplierInput {
   supplier_id: String!
   condo_id: String!
+}
+
+input SyncCondoSupplierLinksInput {
+  supplier_id: String!
+  condo_ids: [String!]!
 }
 
 input CreateCondoAttachmentInput {
@@ -3835,7 +5917,11 @@ input CreateCondoAttachmentInput {
   url: String!
   condo_id: String!
   folder_path: String
+  folder_id: String
   s3_key: String
+  file_name: String
+  mime_type: String
+  file_size_bytes: Int
   is_public: Boolean = false
 }
 
@@ -3846,7 +5932,11 @@ input UpdateCondoAttachmentInput {
   url: String
   condo_id: String
   folder_path: String
+  folder_id: String
   s3_key: String
+  file_name: String
+  mime_type: String
+  file_size_bytes: Int
   is_public: Boolean
 }
 
@@ -3861,6 +5951,22 @@ input UpdateCondoStorageFolderInput {
   folder_id: String!
   name: String
   is_public: Boolean
+}
+
+input DeleteCondoStorageFolderInput {
+  folder_id: String!
+  mode: String = "MOVE_TO_ROOT"
+}
+
+input MoveCondoAttachmentsInput {
+  attachment_ids: [String!]!
+  target_folder_id: String
+  target_folder_path: String
+}
+
+input PromoteAttachmentToOfficialInput {
+  condo_attachment_id: String!
+  target_type: CondoAttachmentType!
 }
 
 input CreateNotificationInput {
@@ -3957,6 +6063,7 @@ input CreateDocumentTemplateInput {
   content: String!
   visibility: DocumentTemplateVisibility
   hide_title_when_printed: Boolean
+  condo_id: String
 }
 
 input UpdateDocumentTemplateInput {
@@ -3968,6 +6075,7 @@ input UpdateDocumentTemplateInput {
   visibility: DocumentTemplateVisibility
   hide_title_when_printed: Boolean
   is_active: Boolean
+  condo_id: String
 }
 
 input RenderDocumentTemplatePreviewInput {
@@ -4632,4 +6740,28 @@ input ApproveConsumableWithdrawalRequestInput {
 input RejectConsumableWithdrawalRequestInput {
   request_id: String!
   review_note: String!
+}
+
+input UpdateCondoPortalSettingsInput {
+  condo_id: String!
+  welcome_title: String
+  welcome_subtitle: String
+  cover_image_url: String
+  show_realizations_budget: Boolean
+  show_occurrences_cta: Boolean
+  show_moving_schedule_cta: Boolean
+  show_anonymous_reports_cta: Boolean
+  show_manager_profile: Boolean
+  contact_phone: String
+  contact_email: String
+  office_hours: String
+  custom_links: [CondoCustomLinkInput!]
+}
+
+input CondoCustomLinkInput {
+  id: String
+  label: String!
+  url: String!
+  icon: String
+  description: String
 }

@@ -21,7 +21,7 @@ export const catalog: CatalogEntry[] = [
   { id: 'occurrences', name: 'Ocorrências', group: 'Operação', synonyms: ['chamado', 'reclamação'], slug: 'occurrence', action: 'route', route: '/occurrences', icon: 'BookMarked' },
   { id: 'tasks', name: 'Tarefas', group: 'Operação', synonyms: ['kanban', 'atividade'], slug: 'kanban', action: 'route', route: '/tasks', icon: 'SquareKanban' },
   { id: 'realizations', name: 'Realizações', group: 'Operação', synonyms: ['foto', 'execução'], slug: 'realization', action: 'route', route: '/realizations', icon: 'Waypoints' },
-  { id: 'patrol', name: 'Ronda', group: 'Operação', synonyms: ['ronda', 'patrulha'], slug: 'patrol', action: 'route', route: null, icon: 'ShieldCheck' },
+  { id: 'patrol', name: 'Ronda', group: 'Operação', synonyms: ['ronda', 'patrulha'], slug: 'patrol', action: 'route', route: '/patrol', icon: 'ShieldCheck' },
   { id: 'moving', name: 'Mudanças', group: 'Operação', synonyms: ['mudança', 'agendamento', 'entrada', 'saída'], slug: 'moving', action: 'route', route: '/movings', icon: 'Truck' },
   { id: 'packages', name: 'Encomendas', group: 'Operação', synonyms: ['pacote', 'correio', 'entrega', 'portaria'], slug: 'package', action: 'route', route: '/packages', icon: 'PackageCheck' },
   { id: 'inventory', name: 'Checklists', group: 'Operação', synonyms: ['inventário', 'vistoria', 'checklist', 'salão', 'equipamento'], slug: 'inventory', action: 'route', route: '/inventory', icon: 'ClipboardCheck' },

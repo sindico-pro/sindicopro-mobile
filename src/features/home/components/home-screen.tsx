@@ -26,6 +26,7 @@ import { Fonts, Radius, Spacing } from '@/constants/theme'
 import { useSession } from '@/features/auth/session/session-provider'
 import { useSelectedCondo } from '@/features/condo/use-selected-condo'
 import { useHome } from '@/features/home/use-home'
+import { ActivePatrolEntryCard } from '@/features/patrol/components/active-patrol-entry-card'
 import { SubEntryCard } from '@/features/sub/components/sub-entry-card'
 import { formatWhen } from '@/lib/format-date'
 import { errorMessage } from '@/lib/graphql/errors'
@@ -125,6 +126,7 @@ export function HomeScreen() {
         ) : null}
         {data ? (
           <View style={styles.sections}>
+            <ActivePatrolEntryCard />
             <SubEntryCard />
             {operationCards.length ? (
               <Section title="Operação do dia">

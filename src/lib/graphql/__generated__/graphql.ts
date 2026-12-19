@@ -4,9 +4,71 @@ type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
 import type { DocumentTypeDecoration } from '@graphql-typed-document-node/core';
+export type AddPatrolCheckpointInput = {
+  accuracy_meters?: number | null | undefined;
+  battery_level?: number | null | undefined;
+  client_event_id?: string | null | undefined;
+  is_mocked?: boolean | null | undefined;
+  kind?: string | null | undefined;
+  label?: string | null | undefined;
+  latitude: number;
+  longitude: number;
+  observations?: string | null | undefined;
+  patrol_id: string;
+  photo_url?: string | null | undefined;
+  qr_token?: string | null | undefined;
+  recorded_at?: string | null | undefined;
+  route_point_id?: string | null | undefined;
+  speed_mps?: number | null | undefined;
+};
+
 export type CreateAuthInput = {
   email: string;
   password: string;
+};
+
+export type CreatePatrolIncidentInput = {
+  accuracy_meters?: number | null | undefined;
+  audio_canonical_ref?: string | null | undefined;
+  audio_duration_seconds?: number | null | undefined;
+  audio_mime_type?: string | null | undefined;
+  audio_transcript?: string | null | undefined;
+  auto_create_occurrence?: boolean | null | undefined;
+  category?: string | null | undefined;
+  checkpoint_id?: string | null | undefined;
+  client_event_id?: string | null | undefined;
+  description?: string | null | undefined;
+  latitude?: number | null | undefined;
+  location_label?: string | null | undefined;
+  longitude?: number | null | undefined;
+  patrol_id: string;
+  photos?: Array<PatrolIncidentPhotoInput> | null | undefined;
+  recorded_at?: string | null | undefined;
+  severity?: string | null | undefined;
+  title?: string | null | undefined;
+  transcription_status?: string | null | undefined;
+};
+
+export type EndPatrolInput = {
+  observations?: string | null | undefined;
+  patrol_id: string;
+};
+
+export type FetchPatrolsPaginatedInput = {
+  condo_id?: string | null | undefined;
+  has_incidents?: boolean | null | undefined;
+  incident_severity?: string | null | undefined;
+  open_incidents_only?: boolean | null | undefined;
+  page?: number | null | undefined;
+  page_size?: number | null | undefined;
+  responsible_id?: string | null | undefined;
+  route_id?: string | null | undefined;
+  search?: string | null | undefined;
+  sort?: string | null | undefined;
+  stale_only?: boolean | null | undefined;
+  started_after?: string | null | undefined;
+  started_before?: string | null | undefined;
+  status?: string | null | undefined;
 };
 
 export type InventoryInspectionResult =
@@ -143,8 +205,47 @@ export type MobileUpdateInventoryInspectionItemInput = {
   result: InventoryInspectionResult;
 };
 
+export type PatrolIncidentPhotoInput = {
+  canonical_ref: string;
+  file_name?: string | null | undefined;
+  mime_type?: string | null | undefined;
+  size_bytes?: number | null | undefined;
+};
+
 export type RefreshTokenClientSideInput = {
   refreshToken: string;
+};
+
+export type ScanPatrolQrInput = {
+  accuracy_meters?: number | null | undefined;
+  client_event_id?: string | null | undefined;
+  latitude?: number | null | undefined;
+  longitude?: number | null | undefined;
+  observations?: string | null | undefined;
+  patrol_id: string;
+  photo_url?: string | null | undefined;
+  qr_token: string;
+  recorded_at?: string | null | undefined;
+};
+
+export type StartPatrolInput = {
+  condo_id: string;
+  observations?: string | null | undefined;
+  responsible_id?: string | null | undefined;
+  route_id?: string | null | undefined;
+  scheduled_at?: string | null | undefined;
+  started_from?: string | null | undefined;
+};
+
+export type SyncPatrolEventsInput = {
+  checkpoints?: Array<AddPatrolCheckpointInput> | null | undefined;
+  incidents?: Array<CreatePatrolIncidentInput> | null | undefined;
+  patrol_id: string;
+};
+
+export type UpdatePatrolStatusInput = {
+  patrol_id: string;
+  status: string;
 };
 
 export type CreateMobileSessionMutationVariables = Exact<{
@@ -365,6 +466,88 @@ export type MobileDerivePackageMutationVariables = Exact<{
 
 
 export type MobileDerivePackageMutation = { mobileDerivePackage: { id: string, code: string, recipientName: string, recipientEmail: string, emailStatus: MobilePackageEmailStatus } };
+
+export type MobilePatrolsListQueryVariables = Exact<{
+  input: FetchPatrolsPaginatedInput;
+}>;
+
+
+export type MobilePatrolsListQuery = { fetchPatrolsPaginated: { total: number, has_more: boolean, items: Array<{ id: string, status: string, condo_id: string, responsible_id: string, route_id: string | null, expected_checkpoints_count: number | null, total_distance_meters: number | null, checkpoints_count: number, manual_checkpoints_count: number, incidents_count: number, open_incidents_count: number, critical_incidents_count: number, started_at: string, ended_at: string | null, net_duration_seconds: number, is_stale: boolean, observations: string | null, condo: { id: string, name: string } | null, responsible: { id: string, name: string } | null, route: { id: string, name: string, points_count: number } | null }> } };
+
+export type MobileMyActivePatrolQueryVariables = Exact<{
+  condo_id?: string | null | undefined;
+}>;
+
+
+export type MobileMyActivePatrolQuery = { getMyActivePatrol: { id: string, status: string, condo_id: string, responsible_id: string, started_at: string, net_duration_seconds: number, manual_checkpoints_count: number, incidents_count: number, condo: { id: string, name: string } | null } | null };
+
+export type MobilePatrolDetailQueryVariables = Exact<{
+  patrol_id: string;
+}>;
+
+
+export type MobilePatrolDetailQuery = { getPatrolById: { id: string, status: string, condo_id: string, responsible_id: string, route_id: string | null, expected_checkpoints_count: number | null, total_distance_meters: number | null, checkpoints_count: number, manual_checkpoints_count: number, incidents_count: number, open_incidents_count: number, critical_incidents_count: number, started_at: string, ended_at: string | null, paused_at: string | null, total_paused_seconds: number, net_duration_seconds: number, is_stale: boolean, observations: string | null, condo: { id: string, name: string } | null, responsible: { id: string, name: string } | null, route: { id: string, name: string, points_count: number, points: Array<{ id: string, name: string, order_index: number, qr_token: string }> } | null, checkpoints: Array<{ id: string, kind: string, route_point_id: string | null, route_point_name: string | null, latitude: number, longitude: number, accuracy_meters: number | null, label: string | null, observations: string | null, recorded_at: string }> | null, incidents: Array<{ id: string, title: string, description: string | null, category: string, severity: string, status: string, latitude: number | null, longitude: number | null, location_label: string | null, audio_url: string | null, audio_duration_seconds: number | null, audio_transcript: string | null, transcription_status: string, linked_occurrence_id: string | null, recorded_at: string, photos: Array<{ url: string, thumb_url: string | null, canonical_ref: string }>, reported_by: { id: string, name: string } | null }> | null } };
+
+export type MobilePatrolRoutesQueryVariables = Exact<{
+  condo_id: string;
+}>;
+
+
+export type MobilePatrolRoutesQuery = { listPatrolRoutes: Array<{ id: string, name: string, description: string | null, expected_duration_minutes: number | null, is_active: boolean, points_count: number, points: Array<{ id: string, name: string, order_index: number, qr_token: string }> }> };
+
+export type MobilePatrolAiAccessQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type MobilePatrolAiAccessQuery = { getPatrolAiAccess: { audio_transcription_enabled: boolean, reason: string | null } };
+
+export type MobileStartPatrolMutationVariables = Exact<{
+  input: StartPatrolInput;
+}>;
+
+
+export type MobileStartPatrolMutation = { startPatrol: { id: string, status: string, condo_id: string, started_at: string } };
+
+export type MobileAddPatrolCheckpointMutationVariables = Exact<{
+  input: AddPatrolCheckpointInput;
+}>;
+
+
+export type MobileAddPatrolCheckpointMutation = { addPatrolCheckpoint: { id: string, patrol_id: string, kind: string, latitude: number, longitude: number, label: string | null, recorded_at: string } };
+
+export type MobileScanPatrolQrMutationVariables = Exact<{
+  input: ScanPatrolQrInput;
+}>;
+
+
+export type MobileScanPatrolQrMutation = { scanPatrolQr: { id: string, patrol_id: string, kind: string, route_point_id: string | null, route_point_name: string | null, label: string | null, recorded_at: string } };
+
+export type MobileCreatePatrolIncidentMutationVariables = Exact<{
+  input: CreatePatrolIncidentInput;
+}>;
+
+
+export type MobileCreatePatrolIncidentMutation = { createPatrolIncident: { id: string, title: string, severity: string, category: string, linked_occurrence_id: string | null, recorded_at: string } };
+
+export type MobileUpdatePatrolStatusMutationVariables = Exact<{
+  input: UpdatePatrolStatusInput;
+}>;
+
+
+export type MobileUpdatePatrolStatusMutation = { updatePatrolStatus: { id: string, status: string, paused_at: string | null, total_paused_seconds: number, ended_at: string | null } };
+
+export type MobileEndPatrolMutationVariables = Exact<{
+  input: EndPatrolInput;
+}>;
+
+
+export type MobileEndPatrolMutation = { endPatrol: { id: string, status: string, ended_at: string | null } };
+
+export type MobileSyncPatrolEventsMutationVariables = Exact<{
+  input: SyncPatrolEventsInput;
+}>;
+
+
+export type MobileSyncPatrolEventsMutation = { syncPatrolEvents: { synced_checkpoints: number, synced_incidents: number, skipped_duplicates: number } };
 
 export type MobileRealizationsQueryVariables = Exact<{
   condoId: string;
@@ -1016,6 +1199,249 @@ export const MobileDerivePackageDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<MobileDerivePackageMutation, MobileDerivePackageMutationVariables>;
+export const MobilePatrolsListDocument = new TypedDocumentString(`
+    query MobilePatrolsList($input: FetchPatrolsPaginatedInput!) {
+  fetchPatrolsPaginated(input: $input) {
+    total
+    has_more
+    items {
+      id
+      status
+      condo_id
+      responsible_id
+      route_id
+      expected_checkpoints_count
+      total_distance_meters
+      checkpoints_count
+      manual_checkpoints_count
+      incidents_count
+      open_incidents_count
+      critical_incidents_count
+      started_at
+      ended_at
+      net_duration_seconds
+      is_stale
+      observations
+      condo {
+        id
+        name
+      }
+      responsible {
+        id
+        name
+      }
+      route {
+        id
+        name
+        points_count
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<MobilePatrolsListQuery, MobilePatrolsListQueryVariables>;
+export const MobileMyActivePatrolDocument = new TypedDocumentString(`
+    query MobileMyActivePatrol($condo_id: String) {
+  getMyActivePatrol(condo_id: $condo_id) {
+    id
+    status
+    condo_id
+    responsible_id
+    started_at
+    net_duration_seconds
+    manual_checkpoints_count
+    incidents_count
+    condo {
+      id
+      name
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<MobileMyActivePatrolQuery, MobileMyActivePatrolQueryVariables>;
+export const MobilePatrolDetailDocument = new TypedDocumentString(`
+    query MobilePatrolDetail($patrol_id: String!) {
+  getPatrolById(patrol_id: $patrol_id) {
+    id
+    status
+    condo_id
+    responsible_id
+    route_id
+    expected_checkpoints_count
+    total_distance_meters
+    checkpoints_count
+    manual_checkpoints_count
+    incidents_count
+    open_incidents_count
+    critical_incidents_count
+    started_at
+    ended_at
+    paused_at
+    total_paused_seconds
+    net_duration_seconds
+    is_stale
+    observations
+    condo {
+      id
+      name
+    }
+    responsible {
+      id
+      name
+    }
+    route {
+      id
+      name
+      points_count
+      points {
+        id
+        name
+        order_index
+        qr_token
+      }
+    }
+    checkpoints {
+      id
+      kind
+      route_point_id
+      route_point_name
+      latitude
+      longitude
+      accuracy_meters
+      label
+      observations
+      recorded_at
+    }
+    incidents {
+      id
+      title
+      description
+      category
+      severity
+      status
+      latitude
+      longitude
+      location_label
+      audio_url
+      audio_duration_seconds
+      audio_transcript
+      transcription_status
+      linked_occurrence_id
+      recorded_at
+      photos {
+        url
+        thumb_url
+        canonical_ref
+      }
+      reported_by {
+        id
+        name
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<MobilePatrolDetailQuery, MobilePatrolDetailQueryVariables>;
+export const MobilePatrolRoutesDocument = new TypedDocumentString(`
+    query MobilePatrolRoutes($condo_id: String!) {
+  listPatrolRoutes(condo_id: $condo_id) {
+    id
+    name
+    description
+    expected_duration_minutes
+    is_active
+    points_count
+    points {
+      id
+      name
+      order_index
+      qr_token
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<MobilePatrolRoutesQuery, MobilePatrolRoutesQueryVariables>;
+export const MobilePatrolAiAccessDocument = new TypedDocumentString(`
+    query MobilePatrolAiAccess {
+  getPatrolAiAccess {
+    audio_transcription_enabled
+    reason
+  }
+}
+    `) as unknown as TypedDocumentString<MobilePatrolAiAccessQuery, MobilePatrolAiAccessQueryVariables>;
+export const MobileStartPatrolDocument = new TypedDocumentString(`
+    mutation MobileStartPatrol($input: StartPatrolInput!) {
+  startPatrol(input: $input) {
+    id
+    status
+    condo_id
+    started_at
+  }
+}
+    `) as unknown as TypedDocumentString<MobileStartPatrolMutation, MobileStartPatrolMutationVariables>;
+export const MobileAddPatrolCheckpointDocument = new TypedDocumentString(`
+    mutation MobileAddPatrolCheckpoint($input: AddPatrolCheckpointInput!) {
+  addPatrolCheckpoint(input: $input) {
+    id
+    patrol_id
+    kind
+    latitude
+    longitude
+    label
+    recorded_at
+  }
+}
+    `) as unknown as TypedDocumentString<MobileAddPatrolCheckpointMutation, MobileAddPatrolCheckpointMutationVariables>;
+export const MobileScanPatrolQrDocument = new TypedDocumentString(`
+    mutation MobileScanPatrolQr($input: ScanPatrolQrInput!) {
+  scanPatrolQr(input: $input) {
+    id
+    patrol_id
+    kind
+    route_point_id
+    route_point_name
+    label
+    recorded_at
+  }
+}
+    `) as unknown as TypedDocumentString<MobileScanPatrolQrMutation, MobileScanPatrolQrMutationVariables>;
+export const MobileCreatePatrolIncidentDocument = new TypedDocumentString(`
+    mutation MobileCreatePatrolIncident($input: CreatePatrolIncidentInput!) {
+  createPatrolIncident(input: $input) {
+    id
+    title
+    severity
+    category
+    linked_occurrence_id
+    recorded_at
+  }
+}
+    `) as unknown as TypedDocumentString<MobileCreatePatrolIncidentMutation, MobileCreatePatrolIncidentMutationVariables>;
+export const MobileUpdatePatrolStatusDocument = new TypedDocumentString(`
+    mutation MobileUpdatePatrolStatus($input: UpdatePatrolStatusInput!) {
+  updatePatrolStatus(input: $input) {
+    id
+    status
+    paused_at
+    total_paused_seconds
+    ended_at
+  }
+}
+    `) as unknown as TypedDocumentString<MobileUpdatePatrolStatusMutation, MobileUpdatePatrolStatusMutationVariables>;
+export const MobileEndPatrolDocument = new TypedDocumentString(`
+    mutation MobileEndPatrol($input: EndPatrolInput!) {
+  endPatrol(input: $input) {
+    id
+    status
+    ended_at
+  }
+}
+    `) as unknown as TypedDocumentString<MobileEndPatrolMutation, MobileEndPatrolMutationVariables>;
+export const MobileSyncPatrolEventsDocument = new TypedDocumentString(`
+    mutation MobileSyncPatrolEvents($input: SyncPatrolEventsInput!) {
+  syncPatrolEvents(input: $input) {
+    synced_checkpoints
+    synced_incidents
+    skipped_duplicates
+  }
+}
+    `) as unknown as TypedDocumentString<MobileSyncPatrolEventsMutation, MobileSyncPatrolEventsMutationVariables>;
 export const MobileRealizationsDocument = new TypedDocumentString(`
     query MobileRealizations($condoId: String!, $limit: Int, $offset: Int) {
   mobileRealizations(condoId: $condoId, limit: $limit, offset: $offset) {

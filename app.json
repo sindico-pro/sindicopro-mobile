@@ -51,7 +51,19 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "O SíndicoPro usa o microfone para você enviar mensagens de voz ao assistente SUB."
+          "microphonePermission": "O SíndicoPro usa o microfone para gravar relatos de anormalidades durante rondas e enviar mensagens de voz ao assistente SUB."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "O SíndicoPro usa sua localização para registrar o trajeto GPS e os pontos das rondas no condomínio."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "O SíndicoPro usa a câmera para fotografar anormalidades e escanear QR Codes dos pontos de ronda."
         }
       ]
     ],
